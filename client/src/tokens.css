@@ -59,8 +59,11 @@
   --logo-tile: #13296b;
   --logo-mark: #e0b43c;
 
-  /* What a display screen looks like in previews */
+  /* A display screen is always black with white text, whatever the theme */
   --screen: #000000;
+  --screen-ink: #ffffff;
+  --screen-warn: #e0a030;
+  --screen-hint: linear-gradient(135deg, #1b2a4a, #3b2a55); /* stands in for the video in small previews */
 
   /* Type */
   --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;

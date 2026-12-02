@@ -1,6 +1,5 @@
-import { useEffect } from "react";
-import { useState } from "react";
-import type { ReactNode } from "react";
+import { useEffect, useState } from "react";
+import { Icon } from "./Icon";
 import { Logo } from "./Logo";
 
 type Health =
@@ -35,60 +34,24 @@ function StatusPill({ health }: { health: Health }) {
   );
 }
 
-// Simple line icons (inherit the text colour so they follow light/dark mode).
-const icon = (children: ReactNode) => (
-  <svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-    {children}
-  </svg>
-);
-const ControlIcon = () =>
-  icon(
-    <>
-      <rect x="6" y="8" width="36" height="32" rx="5" />
-      <path d="M6 18h36" />
-      <path d="M14 27h10M14 33h16" />
-      <circle cx="35" cy="30" r="3.5" />
-    </>,
-  );
-const MainIcon = () =>
-  icon(
-    <>
-      <rect x="4" y="8" width="40" height="27" rx="4" />
-      <path d="M17 42h14M24 35v7" />
-      <path d="M20 17.5v9l8-4.5z" />
-    </>,
-  );
-const SingersIcon = () =>
-  icon(
-    <>
-      <rect x="4" y="8" width="40" height="27" rx="4" />
-      <path d="M17 42h14M24 35v7" />
-      <path d="M13 17h22M16 23h16M19 29h10" />
-    </>,
-  );
-
-interface CardProps {
+interface DisplayRowProps {
   href: string;
-  icon: ReactNode;
   title: string;
-  tagline: string;
   description: string;
   action: string;
-  primary?: boolean;
-  /** Display pages open in their own window so they can be dragged onto a TV. */
-  newWindow?: boolean;
 }
 
-function Card({ href, icon, title, tagline, description, action, primary, newWindow }: CardProps) {
+/** A display opens in its own window so it can be dragged onto a TV. */
+function DisplayRow({ href, title, description, action }: DisplayRowProps) {
   return (
-    <li className={`home-card${primary ? " primary" : ""}`}>
-      <div className="home-card-icon">{icon}</div>
-      <h2>{title}</h2>
-      <p className="home-tagline">{tagline}</p>
-      <p className="home-desc">{description}</p>
-      <a className={`home-btn${primary ? " primary" : ""}`} href={href} {...(newWindow ? { target: "_blank", rel: "noopener" } : {})}>
+    <li className="home-row">
+      <div className="home-row-text">
+        <h3>{title}</h3>
+        <p>{description}</p>
+      </div>
+      <a className="btn" href={href} target="_blank" rel="noopener">
         {action}
-        <span aria-hidden>{newWindow ? " ↗" : " →"}</span>
+        <Icon name="external" />
       </a>
     </li>
   );
@@ -134,35 +97,32 @@ export function Home() {
           </p>
         )}
 
-        <ul className="home-cards" aria-label="Open a page">
-          <Card
-            primary
-            href="/control"
-            icon={<ControlIcon />}
-            title="Control panel"
-            tagline="Run the show"
-            description="Build presentations, choose backgrounds, style the text, and control what is on screen."
-            action="Open control panel"
-          />
-          <Card
-            newWindow
-            href="/display/main"
-            icon={<MainIcon />}
-            title="Main display"
-            tagline="Video + lyrics"
-            description="The big screen: the looping background video with the lyrics on top."
-            action="Open display"
-          />
-          <Card
-            newWindow
-            href="/display/singers"
-            icon={<SingersIcon />}
-            title="Singers display"
-            tagline="Lyrics only"
-            description="A clean, high-contrast screen for the singers, with no video behind the words."
-            action="Open display"
-          />
-        </ul>
+        <section className="home-hero" aria-labelledby="control-title">
+          <h2 id="control-title">Control panel</h2>
+          <p>Run the show: build presentations, choose backgrounds, style the text, and control what is on screen.</p>
+          <a className="btn primary lg" href="/control">
+            Open control panel
+            <Icon name="next" />
+          </a>
+        </section>
+
+        <section aria-labelledby="displays-title" className="home-displays">
+          <h2 id="displays-title">Displays</h2>
+          <ul className="home-rows">
+            <DisplayRow
+              href="/display/main"
+              title="Main display"
+              description="Video and lyrics. The big screen: the looping background video with the lyrics on top."
+              action="Open main display"
+            />
+            <DisplayRow
+              href="/display/singers"
+              title="Singers display"
+              description="Lyrics only. A clean, high-contrast screen for the singers, with no video behind the words."
+              action="Open singers display"
+            />
+          </ul>
+        </section>
 
         <section className="home-steps" aria-labelledby="quickstart">
           <h2 id="quickstart">Quick start</h2>

@@ -1,0 +1,122 @@
+/*
+ * Display pages (/display/main, /display/singers) and the small previews in the control panel.
+ * A display is a screen, not part of the app theme: it is always black with white text, whatever
+ * the operating system theme is. How lyrics and video are drawn is unchanged.
+ */
+body.display-body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--screen);
+}
+.display-stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--screen);
+}
+.display-stage.started {
+  cursor: none;
+}
+
+/* Everything inside a display is sized in container units, so it looks identical full screen
+   at 1080p or 4K and inside the small control-panel previews. */
+.dv {
+  container-type: size;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.dv-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 800ms ease;
+}
+.dv-video.still {
+  transition: none;
+  opacity: 1;
+}
+.dv-text-wrap {
+  position: absolute;
+  inset: 0;
+  transition: opacity 250ms ease;
+}
+.dv-text {
+  position: absolute;
+  line-height: 1.25;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  animation: dv-in 350ms ease both;
+}
+.dv-text.leaving {
+  animation: dv-out 350ms ease both;
+}
+@keyframes dv-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes dv-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.dv-preview-main {
+  background-image: var(--screen-hint) !important;
+}
+
+/* "Click to start": a full-screen button, so the browser allows fullscreen */
+.display-stage button.display-start {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-3);
+  border: 0;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--screen) 82%, transparent);
+  color: var(--screen-ink);
+  font-size: var(--text-md);
+  white-space: normal;
+}
+.display-stage button.display-start:hover:not(:disabled):not([aria-disabled="true"]),
+.display-stage button.display-start:active:not(:disabled):not([aria-disabled="true"]) {
+  background: color-mix(in srgb, var(--screen) 82%, transparent);
+}
+.display-start strong {
+  font-size: 2.25rem;
+  line-height: 1.15;
+}
+.display-start span {
+  max-width: 32rem;
+  text-align: center;
+  opacity: 0.8;
+}
+.offline-dot {
+  position: absolute;
+  right: 1.2vh;
+  bottom: 1.2vh;
+  width: 1.4vh;
+  height: 1.4vh;
+  border-radius: 50%;
+  background: var(--screen-warn);
+  opacity: 0.55;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dv-text,
+  .dv-text.leaving {
+    animation-duration: 1ms;
+  }
+}
