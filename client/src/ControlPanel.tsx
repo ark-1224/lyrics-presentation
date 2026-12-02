@@ -1,16 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { mergeSettings } from "../../shared/types";
-import type { CustomSection, DisplayState, LiveInfo, Presence, SectionId, SlideSection } from "../../shared/types";
+import { isCustomSection, sectionForDigit } from "../../shared/types";
+import type { CustomSection, DisplayState, HotkeyDigit, LiveInfo, Presence, SectionHotkeys, SectionId, SlideSection } from "../../shared/types";
 import { ApiError, api, setUnauthorizedHandler } from "./api";
 import type { DeepPartialSettings, Presentation, PresentationDetail, SessionInfo, Slide, Video } from "./api";
+import { EmptyState } from "./EmptyState";
+import { HotkeysDialog } from "./HotkeysDialog";
 import { Library } from "./Library";
-import { LivePanel } from "./LivePanel";
+import { DisplayStatus, LivePanel } from "./LivePanel";
 import { Login } from "./Login";
 import { Logo } from "./Logo";
 import { SlideEditor } from "./SlideEditor";
-import { isTypingTarget, shortcutFor } from "./shortcuts";
+import { sectionLabel } from "./sections";
+import { digitFor, isTypingTarget, shortcutFor } from "./shortcuts";
 import { useSocket } from "./socket";
 import { StylePanel } from "./StylePanel";
+import { Tabs } from "./Tabs";
 import { VideoManager } from "./VideoManager";
 
 type Tab = "slides" | "style" | "videos";
@@ -78,6 +83,13 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
   const [maxUploadMb, setMaxUploadMb] = useState(500);
   const [tab, setTab] = useState<Tab>("slides");
   const [error, setError] = useState("");
+  // Number keys that jump to a section (saved on the server).
+  const [hotkeys, setHotkeys] = useState<SectionHotkeys>({});
+  const [hotkeysOpen, setHotkeysOpen] = useState(false);
+  const [hotkeyError, setHotkeyError] = useState("");
+  // A short message in the Live bar, e.g. when a hotkey has nothing to jump to.
+  const [notice, setNotice] = useState("");
+  const noticeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   // Live state, pushed by the server over the WebSocket.
   const [live, setLive] = useState<LiveInfo | null>(null);
@@ -96,15 +108,41 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
     setError(err instanceof Error ? err.message : "Something went wrong");
   }, []);
 
+  // The key handler below is set up once, so it reads the newest state through this ref.
+  const latest = useRef({ hotkeys, live, connected });
+  useEffect(() => {
+    latest.current = { hotkeys, live, connected };
+  });
+
+  const say = useCallback((message: string) => {
+    setNotice(message);
+    clearTimeout(noticeTimer.current);
+    noticeTimer.current = setTimeout(() => setNotice(""), 4000);
+  }, []);
+
   // --- Keyboard shortcuts for the live controls ----------------------------------------------
   useEffect(() => {
+    /** A number key: jump to the section it is assigned to, if the live song has one. */
+    const onDigit = (digit: HotkeyDigit, e: KeyboardEvent) => {
+      const { hotkeys: keys, live: song, connected: online } = latest.current;
+      const section = sectionForDigit(keys, digit);
+      if (!section || !online || song?.presentationId == null) return;
+      e.preventDefault();
+      if (!song.slides.some((s) => s.section === section)) return say(`No slide in this song is labelled ${sectionLabel(section)}.`);
+      send({ type: "section", section });
+    };
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (e.key === "Escape" && isTypingTarget(target)) return void target?.blur(); // back to shortcut mode
-      if (document.querySelector("dialog[open]")) return; // a confirmation is open
+      if (document.querySelector("dialog[open], .menu:popover-open")) return; // a dialog or menu is open
+      if (target?.closest?.("[data-own-keys]")) return; // menus and tabs use the arrow keys themselves
       if (target?.closest?.("[aria-roledescription='sortable']")) return; // keyboard drag-and-drop uses Space/arrows
       const action = shortcutFor({ key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, repeat: e.repeat, target });
-      if (!action) return;
+      if (!action) {
+        const digit = digitFor({ key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, repeat: e.repeat, target });
+        if (digit) onDigit(digit, e);
+        return;
+      }
       e.preventDefault();
       send({ type: action });
     };
@@ -118,7 +156,7 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
     };
-  }, [send]);
+  }, [send, say]);
 
   // --- Loading data ----------------------------------------------------------------------------
   const applyList = useCallback((list: Presentation[]) => {
@@ -137,6 +175,10 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
 
   useEffect(() => {
     api.listPresentations().then(applyList).catch(fail);
+    api
+      .getHotkeys()
+      .then((r) => setHotkeys(r.hotkeys))
+      .catch(fail);
     api
       .listVideos()
       .then((r) => {
@@ -258,6 +300,19 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
     }
   }
 
+  /** Save the hotkeys at once; put the old ones back (and say so) if the server refuses. */
+  async function changeHotkeys(next: SectionHotkeys) {
+    const before = hotkeys;
+    setHotkeys(next);
+    setHotkeyError("");
+    try {
+      setHotkeys((await api.setHotkeys(next)).hotkeys);
+    } catch (err) {
+      setHotkeys(before);
+      if (!(err instanceof ApiError && err.status === 401)) setHotkeyError("Couldn't save the hotkeys. The previous keys are back.");
+    }
+  }
+
   /** Rename a custom section on every slide of this song that carries it. */
   async function renameSection(from: CustomSection, to: SectionId) {
     if (!detail) return;
@@ -372,18 +427,37 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
 
   return (
     <div className="control">
+      <a className="skip-link" href="#main">
+        Skip to slides
+      </a>
       <header className="topbar">
         <Logo className="topbar-logo" />
         <div className="topbar-title">
           <h1>Lyric Presenter</h1>
           <span className="muted">Control panel</span>
         </div>
+        <DisplayStatus presence={presence} connected={connected} />
         {authRequired && (
-          <button type="button" className="signout" onClick={onSignOut}>
+          <button type="button" className="signout ghost" onClick={onSignOut}>
             Sign out
           </button>
         )}
       </header>
+
+      <LivePanel live={live} display={display} connected={connected} send={send} hotkeys={hotkeys} notice={notice} onEditHotkeys={() => setHotkeysOpen(true)} />
+
+      {hotkeysOpen && (
+        <HotkeysDialog
+          hotkeys={hotkeys}
+          customSections={[...new Set([...(detail?.slides ?? []), ...(live?.slides ?? [])].map((s) => s.section).filter(isCustomSection))]}
+          error={hotkeyError}
+          onChange={(next) => void changeHotkeys(next)}
+          onClose={() => {
+            setHotkeysOpen(false);
+            setHotkeyError("");
+          }}
+        />
+      )}
 
       {error && (
         <div className="banner" role="alert">
@@ -393,8 +467,6 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
           </button>
         </div>
       )}
-
-      <LivePanel live={live} display={display} presence={presence} connected={connected} send={send} />
 
       <div className="layout">
         <Library
@@ -412,23 +484,8 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
           onDuplicate={duplicatePresentation}
           onDelete={deletePresentation}
         />
-        <div className="workarea">
-          <div className="tabs" role="tablist" aria-label="Sections">
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                role="tab"
-                id={`tab-${t.id}`}
-                aria-selected={tab === t.id}
-                aria-controls="tab-panel"
-                className={tab === t.id ? "active" : ""}
-                onClick={() => setTab(t.id)}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
+        <main id="main" tabIndex={-1} className="workarea">
+          <Tabs label="Sections" tabs={TABS} value={tab} onChange={setTab} panelId="tab-panel" />
           <div id="tab-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
             {tab === "videos" ? (
               <VideoManager
@@ -440,10 +497,14 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
                 onDelete={deleteVideo}
               />
             ) : !detail ? (
-              <section className="editor empty-state">
-                <p className="muted">
-                  {selectedId !== null ? "Loading…" : presentations.length ? "Select a presentation." : "Create your first presentation to begin."}
-                </p>
+              <section className="editor">
+                {selectedId !== null ? (
+                  <p className="muted">Loading…</p>
+                ) : presentations.length ? (
+                  <EmptyState title="Select a presentation">Pick one from the list to edit its slides.</EmptyState>
+                ) : (
+                  <EmptyState title="Create your first presentation">Name one in the list, or import a PowerPoint. Then add slides and press Go live.</EmptyState>
+                )}
               </section>
             ) : tab === "style" ? (
               <StylePanel
@@ -472,7 +533,7 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
               />
             )}
           </div>
-        </div>
+        </main>
       </div>
     </div>
   );

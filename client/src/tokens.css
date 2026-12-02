@@ -1,0 +1,475 @@
+/*
+ * Design tokens and base styles for Lyric Presenter.
+ *
+ * Every color, size, space, radius, shadow and duration used by the UI comes from here.
+ * Light and dark follow the operating system. Contrast pairs were checked against WCAG 2.1 AA:
+ * text 4.5:1, control borders and focus 3:1.
+ */
+@import "@fontsource-variable/inter/wght.css";
+
+:root {
+  color-scheme: light dark;
+
+  /* Surfaces and lines */
+  --bg: #f7f8fa;
+  --surface: #ffffff;
+  --surface-2: #f1f3f6;
+  --line: #e3e6ec; /* decorative dividers and card edges */
+  --line-strong: #7b8394; /* the edge of a control: 3:1 against every surface */
+  --scrim: rgb(16 24 40 / 0.5);
+
+  /* Text */
+  --ink: #12151c;
+  --ink-2: #4a5162;
+  --ink-3: #5f6677;
+
+  /* One accent */
+  --accent: #2a4bd7;
+  --accent-hover: #2140b8;
+  --accent-ink: #ffffff; /* text on the accent */
+  --accent-soft: #ebeffe;
+  --accent-line: #bcc8f7;
+
+  /* State */
+  --danger: #c0271d;
+  --danger-hover: #a31f16;
+  --danger-ink: #ffffff;
+  --danger-soft: #fdecea;
+  --success: #167a45;
+  --success-soft: #e6f5ec;
+  --warn: #8a5300;
+  --warn-soft: #fff4dc;
+
+  /* Section hues: only ever a dot beside a text label */
+  --hue-1: #64748b;
+  --hue-2: #3b82f6;
+  --hue-3: #14b8a6;
+  --hue-4: #f59e0b;
+  --hue-5: #a855f7;
+  --hue-6: #ec4899;
+  --hue-7: #84cc16;
+  --hue-8: #ef4444;
+  --hue-9: #06b6d4;
+  --hue-10: #6366f1;
+  --hue-11: #a16207;
+  --hue-12: #059669;
+  --hue-13: #c026d3;
+
+  /* Logo: navy tile with a gold mark; inverted on dark */
+  --logo-tile: #13296b;
+  --logo-mark: #e0b43c;
+
+  /* A display screen is always black with white text, whatever the theme */
+  --screen: #000000;
+  --screen-ink: #ffffff;
+  --screen-warn: #e0a030;
+  --screen-hint: linear-gradient(135deg, #1b2a4a, #3b2a55); /* stands in for the video in small previews */
+
+  /* Type */
+  --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+  --text-xs: 0.75rem; /* 12 */
+  --text-sm: 0.8125rem; /* 13 */
+  --text-base: 0.875rem; /* 14 */
+  --text-md: 1rem; /* 16 */
+  --text-lg: 1.25rem; /* 20 */
+  --text-xl: 1.75rem; /* 28 */
+  --leading-xs: 1rem;
+  --leading-sm: 1.125rem;
+  --leading-base: 1.25rem;
+  --leading-md: 1.5rem;
+  --leading-lg: 1.75rem;
+  --leading-xl: 2.125rem;
+
+  /* Space: a 4 px scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+
+  /* Shape, depth, motion */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-full: 999px;
+  --shadow-1: 0 1px 2px rgb(16 24 40 / 0.06);
+  --shadow-2: 0 4px 16px rgb(16 24 40 / 0.1);
+  --shadow-3: 0 16px 48px rgb(16 24 40 / 0.22);
+  --dur-1: 120ms;
+  --dur-2: 200ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Controls */
+  --control-h: 2.25rem; /* 36 */
+  --control-h-sm: 1.75rem; /* 28 */
+  --control-h-lg: 2.75rem; /* 44 */
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%234a5162' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d0f14;
+    --surface: #14171e;
+    --surface-2: #1b1f28;
+    --line: #262b36;
+    --line-strong: #6a7286;
+    --scrim: rgb(0 0 0 / 0.62);
+    --ink: #eceef3;
+    --ink-2: #a9afbf;
+    --ink-3: #8f96a8;
+    --accent: #8aa2ff;
+    --accent-hover: #a3b6ff;
+    --accent-ink: #0a1033;
+    --accent-soft: #1c2547;
+    --accent-line: #34437f;
+    --danger: #ff7b72;
+    --danger-hover: #ff958e;
+    --danger-ink: #230807;
+    --danger-soft: #3a1714;
+    --success: #5fd39a;
+    --success-soft: #11291d;
+    --warn: #f2bd5c;
+    --warn-soft: #2d2412;
+    --logo-tile: #e0b43c;
+    --logo-mark: #13296b;
+    --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
+    --shadow-2: 0 4px 16px rgb(0 0 0 / 0.45);
+    --shadow-3: 0 16px 48px rgb(0 0 0 / 0.65);
+    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23a9afbf' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+  }
+}
+
+/* Touch: every control grows to a comfortable target */
+@media (pointer: coarse) {
+  :root {
+    --control-h: 2.75rem;
+    --control-h-sm: 2.5rem;
+  }
+}
+
+/* ---------- base ---------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scrollbar-color: var(--line-strong) transparent;
+  accent-color: var(--accent);
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 var(--text-base) / var(--leading-base) var(--font-sans);
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  caret-color: var(--accent);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 600;
+  text-wrap: balance;
+}
+h1 {
+  font-size: var(--text-lg);
+  line-height: var(--leading-lg);
+  letter-spacing: -0.01em;
+}
+h2 {
+  font-size: var(--text-md);
+  line-height: var(--leading-md);
+}
+h3 {
+  font-size: var(--text-base);
+  line-height: var(--leading-base);
+}
+p {
+  margin: 0;
+}
+ul,
+ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.muted {
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+}
+.error {
+  color: var(--danger);
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font: 600 var(--text-xs) / 1 var(--font-mono);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--space-3);
+  top: var(--space-3);
+  z-index: 100;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+.skip-link:focus-visible {
+  transform: none;
+}
+
+/* ---------- controls ---------- */
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+
+button {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-h);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 500;
+  line-height: var(--leading-base);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease);
+}
+button:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--surface-2);
+}
+button:active:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--line);
+}
+button:disabled,
+button[aria-disabled="true"] {
+  background: var(--surface-2);
+  border-color: var(--line);
+  color: var(--ink-3);
+  cursor: not-allowed;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+button.primary:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+button.primary:active:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--accent-hover);
+}
+button.primary:disabled,
+button.primary[aria-disabled="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  color: var(--ink-3);
+}
+
+button.danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--danger-ink);
+  font-weight: 600;
+}
+button.danger:hover:not(:disabled) {
+  background: var(--danger-hover);
+  border-color: var(--danger-hover);
+}
+
+button.ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink-2);
+}
+button.ghost:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+/* The quiet destructive action, e.g. Delete in a row */
+button.danger-text {
+  color: var(--danger);
+}
+
+button.sm {
+  min-height: var(--control-h-sm);
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+}
+button.lg {
+  min-height: var(--control-h-lg);
+  padding: 0 var(--space-4);
+  font-size: var(--text-md);
+}
+button.icon {
+  min-width: var(--control-h-sm);
+  width: var(--control-h-sm);
+  padding: 0;
+}
+button.icon.lg {
+  width: var(--control-h-lg);
+}
+
+button.link {
+  min-height: 1.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: normal;
+  text-align: left;
+}
+button.link:hover:not(:disabled) {
+  background: none;
+  color: var(--accent-hover);
+}
+
+/* :where() keeps this rule low-specificity, so any component class can resize a field */
+input:where(:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"])),
+textarea,
+select {
+  width: 100%;
+  min-height: var(--control-h);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  transition: border-color var(--dur-1) var(--ease);
+}
+textarea {
+  padding: var(--space-2) var(--space-3);
+  line-height: var(--leading-md);
+}
+select {
+  appearance: none;
+  padding-right: var(--space-6);
+  background-image: var(--chevron);
+  background-repeat: no-repeat;
+  background-position: right var(--space-2) center;
+  background-size: 1rem;
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--ink-3);
+  opacity: 1;
+}
+input:where(:not([type="checkbox"]):not([type="radio"]):not([type="range"])):hover:not(:disabled),
+textarea:hover:not(:disabled),
+select:hover:not(:disabled) {
+  border-color: var(--ink-2);
+}
+input:disabled,
+textarea:disabled,
+select:disabled {
+  background: var(--surface-2);
+  border-color: var(--line);
+  color: var(--ink-3);
+}
+input[type="checkbox"] {
+  width: 1rem;
+  height: 1rem;
+}
+input[type="color"] {
+  width: 3.5rem;
+  height: var(--control-h);
+  padding: 2px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  cursor: pointer;
+}
+input[type="range"] {
+  width: 100%;
+  min-height: var(--control-h-sm);
+  margin: 0;
+}
+progress {
+  accent-color: var(--accent);
+}
+
+/* ---------- brand ---------- */
+
+.logo {
+  display: block;
+  flex: none;
+}
+.logo-tile {
+  fill: var(--logo-tile);
+}
+.logo-mark {
+  fill: var(--logo-mark);
+  stroke: none;
+}
+.logo-mark path {
+  stroke: var(--logo-mark);
+}

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { MAX_SECTION_NAME, SECTIONS, isCustomSection, sectionFromName } from "../../shared/types";
 import type { CustomSection, SectionId, SlideSection } from "../../shared/types";
-import { sectionLabel } from "./sections";
+import { sectionClass, sectionLabel } from "./sections";
 
 /** Menu entry that opens the name box. It is never stored. */
 const NEW_NAME = "new-name";
@@ -74,7 +74,7 @@ export function SectionPicker({ section, slideNumber, sharedBy, onSet, onRename 
         <button type="submit" className="primary" disabled={!named}>
           {naming === "rename" && sharedBy > 1 ? `Rename ${sharedBy} slides` : "Save"}
         </button>
-        <button type="button" onClick={close}>
+        <button type="button" className="ghost" onClick={close}>
           Cancel
         </button>
       </form>
@@ -83,25 +83,28 @@ export function SectionPicker({ section, slideNumber, sharedBy, onSet, onRename 
 
   return (
     <>
-      <select
-        ref={menu}
-        className="section-select"
-        value={section}
-        aria-label={`Section of slide ${slideNumber}`}
-        title="Label this slide so you can jump to it from the Live panel"
-        onChange={(e) => (e.target.value === NEW_NAME ? open("set") : onSet(e.target.value as SlideSection))}
-      >
-        <option value="">No section</option>
-        {SECTIONS.map((s) => (
-          <option key={s.key} value={s.key}>
-            {s.label}
-          </option>
-        ))}
-        {custom && <option value={custom}>{sectionLabel(custom)}</option>}
-        <option value={NEW_NAME}>Custom name…</option>
-      </select>
+      <span className={`section-select-wrap ${sectionClass(section)}`}>
+        {section && <span className="sec-dot" aria-hidden />}
+        <select
+          ref={menu}
+          className={`section-select${section ? " has-dot" : ""}`}
+          value={section}
+          aria-label={`Section of slide ${slideNumber}`}
+          title="Label this slide so you can jump to it from the Live panel"
+          onChange={(e) => (e.target.value === NEW_NAME ? open("set") : onSet(e.target.value as SlideSection))}
+        >
+          <option value="">No section</option>
+          {SECTIONS.map((s) => (
+            <option key={s.key} value={s.key}>
+              {s.label}
+            </option>
+          ))}
+          {custom && <option value={custom}>{sectionLabel(custom)}</option>}
+          <option value={NEW_NAME}>Custom name…</option>
+        </select>
+      </span>
       {custom && (
-        <button type="button" onClick={() => open("rename")} title="Change this name on every slide in this song that uses it">
+        <button type="button" className="ghost sm" onClick={() => open("rename")} title="Change this name on every slide in this song that uses it">
           Rename
         </button>
       )}

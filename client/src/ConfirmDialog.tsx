@@ -19,9 +19,12 @@ export function ConfirmDialog({ title, message, confirmLabel, onConfirm, onCance
 
   return (
     <dialog ref={ref} className="confirm" onCancel={onCancel} aria-labelledby="confirm-title">
-      <h2 id="confirm-title">{title}</h2>
-      <p>{message}</p>
-      <div className="confirm-actions">
+      <div className="dialog-body">
+        <h2 id="confirm-title">{title}</h2>
+        <p>{message}</p>
+      </div>
+      <div className="dialog-actions">
+        {/* The safe choice has focus, so an accidental Enter never deletes. */}
         <button type="button" onClick={onCancel} autoFocus>
           Cancel
         </button>

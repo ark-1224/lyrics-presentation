@@ -7,7 +7,7 @@ export function sectionLabel(section: SlideSection): string {
   return SECTIONS.find((s) => s.key === section)?.label ?? "";
 }
 
-/** How many colours custom sections share (the .sec-custom-N rules in styles.css). */
+/** How many colours custom sections share (the .sec-custom-N rules in components.css). */
 export const CUSTOM_COLORS = 6;
 
 /**

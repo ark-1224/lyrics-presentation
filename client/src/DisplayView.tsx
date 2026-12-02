@@ -144,7 +144,7 @@ interface Props {
 export function DisplayView({ kind, state, preview = false, stillVideo = false }: Props) {
   const showStill = preview && stillVideo && kind === "main" && state.videoUrl !== null;
   const style = kind === "main" ? state.settings.main : state.settings.singers;
-  const background = kind === "singers" ? state.settings.singers.backgroundColor : "#000";
+  const background = kind === "singers" ? state.settings.singers.backgroundColor : "var(--screen)";
   return (
     <div className={`dv${preview && kind === "main" && !showStill ? " dv-preview-main" : ""}`} style={{ background }}>
       {kind === "main" && !preview && <VideoBackground url={state.videoUrl} />}

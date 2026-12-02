@@ -1,0 +1,236 @@
+/*
+ * The pages outside the control panel: the home page, the login screen and the loading note.
+ */
+
+/* ---------- home ---------- */
+.home-inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-5) var(--space-8);
+}
+.home-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+.home-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.home-logo {
+  width: 3rem;
+  height: 3rem;
+}
+.home h1 {
+  font-size: var(--text-xl);
+  line-height: var(--leading-xl);
+  letter-spacing: -0.02em;
+}
+.home-sub {
+  color: var(--ink-2);
+}
+
+.home-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+.home-status .dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--ink-3);
+}
+.home-status.ok .dot {
+  background: var(--success);
+}
+.home-status.bad {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.home-status.bad .dot {
+  background: var(--danger);
+}
+
+.home-warning {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--warn);
+  border-radius: var(--radius-md);
+  background: var(--warn-soft);
+  color: var(--warn);
+  line-height: var(--leading-md);
+}
+
+/* One obvious action */
+.home-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+.home-hero h2 {
+  font-size: var(--text-xl);
+  line-height: var(--leading-xl);
+  letter-spacing: -0.02em;
+}
+.home-hero p {
+  max-width: 44ch;
+  color: var(--ink-2);
+  font-size: var(--text-md);
+  line-height: var(--leading-md);
+}
+.home-hero .btn {
+  margin-top: var(--space-2);
+}
+
+.home-displays {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.home-displays h2,
+.home-steps h2 {
+  font-size: var(--text-md);
+  line-height: var(--leading-md);
+}
+.home-rows {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.home-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-4) var(--space-5);
+}
+.home-row + .home-row {
+  border-top: 1px solid var(--line);
+}
+.home-row-text {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+.home-row-text p {
+  color: var(--ink-2);
+}
+
+.home-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.home-steps ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-5);
+  counter-reset: step;
+}
+.home-steps li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-left: 2.5rem;
+  counter-increment: step;
+}
+.home-steps li::before {
+  content: counter(step);
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-full);
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.home-step-title {
+  font-weight: 600;
+}
+.home-step-text {
+  color: var(--ink-2);
+  line-height: var(--leading-base);
+}
+
+@media (max-width: 520px) {
+  .home-inner {
+    padding-inline: var(--space-4);
+  }
+  .home-hero {
+    padding: var(--space-5);
+  }
+}
+
+/* ---------- login ---------- */
+.login {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: var(--space-4);
+}
+.login form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: min(24rem, 100%);
+  padding: var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+.login-logo {
+  width: 3rem;
+  height: 3rem;
+}
+.login-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.login h1 {
+  font-size: var(--text-lg);
+  line-height: var(--leading-lg);
+}
+.login-text p {
+  color: var(--ink-2);
+}
+.login label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-weight: 500;
+}
+.login input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.loading {
+  padding: var(--space-6);
+  color: var(--ink-2);
+}

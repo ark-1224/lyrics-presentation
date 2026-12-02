@@ -163,6 +163,48 @@ export const isCustomSection = (v: unknown): v is CustomSection =>
 
 export const isSectionId = (v: unknown): v is SectionId => isSectionKey(v) || isCustomSection(v);
 
+// ---- Section hotkeys (a number key that jumps to a section) ---------------------------------
+
+/** The keys a hotkey can use, in keyboard order. */
+export const HOTKEY_DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"] as const;
+export type HotkeyDigit = (typeof HOTKEY_DIGITS)[number];
+/** Which key jumps to which section. One key per section, and a key belongs to one section. */
+export type SectionHotkeys = Partial<Record<SectionId, HotkeyDigit>>;
+
+export const isHotkeyDigit = (v: unknown): v is HotkeyDigit => HOTKEY_DIGITS.some((d) => d === v);
+
+/** A valid hotkey map (a copy of it), or undefined if anything in it is not allowed. */
+export function normalizeHotkeys(raw: unknown): SectionHotkeys | undefined {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return undefined;
+  const result: SectionHotkeys = {};
+  const used = new Set<string>();
+  for (const [section, digit] of Object.entries(raw)) {
+    if (!isSectionId(section) || !isHotkeyDigit(digit) || used.has(digit)) return undefined;
+    used.add(digit);
+    result[section] = digit;
+  }
+  return result;
+}
+
+/** The section a key jumps to, if any. */
+export function sectionForDigit(hotkeys: SectionHotkeys, digit: HotkeyDigit): SectionId | undefined {
+  return (Object.keys(hotkeys) as SectionId[]).find((s) => hotkeys[s] === digit);
+}
+
+/**
+ * Give `digit` to `section`, or clear its key with null. A key can belong to only one section,
+ * so when it was already taken it moves, and `movedFrom` says where it came from.
+ */
+export function assignHotkey(current: SectionHotkeys, section: SectionId, digit: HotkeyDigit | null): { hotkeys: SectionHotkeys; movedFrom?: SectionId } {
+  const hotkeys: SectionHotkeys = { ...current };
+  delete hotkeys[section];
+  if (digit === null) return { hotkeys };
+  const movedFrom = sectionForDigit(hotkeys, digit);
+  if (movedFrom) delete hotkeys[movedFrom];
+  hotkeys[section] = digit;
+  return movedFrom ? { hotkeys, movedFrom } : { hotkeys };
+}
+
 // ---- Live state -----------------------------------------------------------------------------
 
 /** Everything a display window needs to draw itself. Never contains private notes. */

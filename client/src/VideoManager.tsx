@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import type { Video } from "./api";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { EmptyState } from "./EmptyState";
+import { Icon } from "./Icon";
+import { Menu } from "./Menu";
 import { checkVideoFile, formatBytes } from "./format";
 
 interface Props {
@@ -89,9 +92,12 @@ export function VideoManager({ videos, maxUploadMb, liveVideoUrl, onUpload, onRe
         <span className="muted">
           {videos.length} video{videos.length === 1 ? "" : "s"}
         </span>
-        <button type="button" className="primary add-top" disabled={upload !== null} onClick={() => fileInput.current?.click()}>
-          Upload video…
-        </button>
+        <div className="editor-actions">
+          <button type="button" className={videos.length > 0 || upload ? "primary" : ""} disabled={upload !== null} onClick={() => fileInput.current?.click()}>
+            <Icon name="upload" />
+            Upload video…
+          </button>
+        </div>
         <input ref={fileInput} type="file" accept=".mp4,.webm,video/mp4,video/webm" hidden onChange={chosen} />
       </div>
       <p className="muted hint">mp4 or webm, up to {maxUploadMb} MB each. Short, seamless loops work best. Videos are shared by all presentations.</p>
@@ -116,7 +122,19 @@ export function VideoManager({ videos, maxUploadMb, liveVideoUrl, onUpload, onRe
         </p>
       )}
 
-      {videos.length === 0 && !upload && <p className="muted empty">No videos yet. Upload one to use as a looping background.</p>}
+      {videos.length === 0 && !upload && (
+        <EmptyState
+          title="No videos yet"
+          action={
+            <button type="button" className="primary" onClick={() => fileInput.current?.click()}>
+              <Icon name="upload" />
+              Upload a video
+            </button>
+          }
+        >
+          A short looping video plays behind the lyrics on the Main display.
+        </EmptyState>
+      )}
 
       <ul className="video-list">
         {videos.map((v) => (
@@ -139,7 +157,7 @@ export function VideoManager({ videos, maxUploadMb, liveVideoUrl, onUpload, onRe
               ) : (
                 <span className="video-name">
                   {v.name}
-                  {liveVideoUrl === v.url && <span className="live-badge">ON MAIN DISPLAY</span>}
+                  {liveVideoUrl === v.url && <span className="badge">On main display</span>}
                 </span>
               )}
               <span className="muted">
@@ -147,24 +165,26 @@ export function VideoManager({ videos, maxUploadMb, liveVideoUrl, onUpload, onRe
                 {v.usedBy ? `used by ${v.usedBy} presentation${v.usedBy === 1 ? "" : "s"}` : "not used"}
               </span>
             </div>
-            <span className="row-actions">
-              <button type="button" onClick={() => setPreviewing(v)} aria-label={`Preview ${v.name}`}>
+            <div className="row-actions">
+              <button type="button" className="sm" onClick={() => setPreviewing(v)} aria-label={`Preview ${v.name}`}>
+                <Icon name="play" />
                 Preview
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setRenamingId(v.id);
-                  setRenameValue(v.name);
-                }}
-                aria-label={`Rename ${v.name}`}
-              >
-                Rename
-              </button>
-              <button type="button" className="danger-text" onClick={() => setDeleting(v)} aria-label={`Delete ${v.name}`}>
-                Delete
-              </button>
-            </span>
+              <Menu
+                label={`Actions for ${v.name}`}
+                items={[
+                  {
+                    label: "Rename",
+                    icon: "pencil",
+                    onSelect: () => {
+                      setRenamingId(v.id);
+                      setRenameValue(v.name);
+                    },
+                  },
+                  { label: "Delete", icon: "trash", danger: true, onSelect: () => setDeleting(v) },
+                ]}
+              />
+            </div>
           </li>
         ))}
       </ul>

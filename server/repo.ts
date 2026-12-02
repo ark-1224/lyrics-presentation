@@ -1,5 +1,5 @@
-import { isCustomSection, isSectionId, mergeSettings, normalizeSettings } from "../shared/types.js";
-import type { CustomSection, PresentationSettings, SectionId, SlideSection, Video } from "../shared/types.js";
+import { isCustomSection, isSectionId, mergeSettings, normalizeHotkeys, normalizeSettings } from "../shared/types.js";
+import type { CustomSection, PresentationSettings, SectionHotkeys, SectionId, SlideSection, Video } from "../shared/types.js";
 import type { Db } from "./db.js";
 
 export interface Presentation {
@@ -210,6 +210,15 @@ export function createRepo(db: Db) {
         db.prepare("DELETE FROM videos WHERE id = ?").run(id);
         return v;
       })();
+    },
+
+    // ---- section hotkeys (one entry in the key/value table) ----
+    getHotkeys(): SectionHotkeys {
+      const row = db.prepare("SELECT value FROM kv WHERE key = 'hotkeys'").get() as { value: string } | undefined;
+      return (row && normalizeHotkeys(safeParse(row.value))) || {}; // damaged data counts as "none set"
+    },
+    setHotkeys(hotkeys: SectionHotkeys) {
+      db.prepare("INSERT INTO kv (key, value) VALUES ('hotkeys', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(JSON.stringify(hotkeys));
     },
 
     // ---- key/value ----

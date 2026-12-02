@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { api } from "./api";
+import { ApiError, api } from "./api";
+import { Logo } from "./Logo";
 
 /** Shown only when the server has APP_PASSWORD set and this browser has no valid session. */
 export function Login({ onSuccess }: { onSuccess: () => void }) {
@@ -16,7 +17,7 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
       await api.login(password);
       onSuccess();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Login failed");
+      setError(err instanceof ApiError && err.status === 401 ? "That password isn't right. Try again." : err instanceof Error ? err.message : "Login failed");
     } finally {
       setBusy(false);
     }
@@ -25,13 +26,29 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
   return (
     <main className="login">
       <form onSubmit={submit}>
-        <h1>Lyric Presenter</h1>
+        <Logo className="login-logo" />
+        <div className="login-text">
+          <h1>Lyric Presenter</h1>
+          <p>Enter the shared password to open the control panel.</p>
+        </div>
         <label>
           Password
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus autoComplete="current-password" />
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoFocus
+            autoComplete="current-password"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "login-error" : undefined}
+          />
         </label>
-        {error && <p role="alert" className="error">{error}</p>}
-        <button type="submit" className="primary" disabled={busy || !password}>
+        {error && (
+          <p id="login-error" role="alert" className="error">
+            {error}
+          </p>
+        )}
+        <button type="submit" className="primary lg" disabled={busy || !password}>
           Sign in
         </button>
       </form>
