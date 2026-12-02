@@ -27,7 +27,8 @@ function Slider({ label, value, min, max, step, format, onChange }: {
       <span>
         {label} <output>{format(value)}</output>
       </span>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
+      {/* The <output> inside the label would claim it, so the slider gets its name and value text directly. */}
+      <input type="range" min={min} max={max} step={step} value={value} aria-label={label} aria-valuetext={format(value)} onChange={(e) => onChange(Number(e.target.value))} />
     </label>
   );
 }
@@ -140,20 +141,22 @@ export function StylePanel({ settings, videos, sampleText, onChange, onManageVid
           </figure>
         }
       >
-        <label className="field">
-          <span>Background video</span>
-          <select value={settings.main.videoId ?? ""} onChange={(e) => onChange({ main: { videoId: e.target.value ? Number(e.target.value) : null } })}>
-            <option value="">None (black)</option>
-            {videos.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.name}
-              </option>
-            ))}
-          </select>
+        <div className="field-with-link">
+          <label className="field">
+            <span>Background video</span>
+            <select value={settings.main.videoId ?? ""} onChange={(e) => onChange({ main: { videoId: e.target.value ? Number(e.target.value) : null } })}>
+              <option value="">None (black)</option>
+              {videos.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.name}
+                </option>
+              ))}
+            </select>
+          </label>
           <button type="button" className="link" onClick={onManageVideos}>
             Upload or manage videos…
           </button>
-        </label>
+        </div>
         <StyleControls style={settings.main} onChange={(patch) => onChange({ main: patch })} />
       </Section>
 

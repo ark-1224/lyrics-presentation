@@ -86,21 +86,21 @@ export function SectionPicker({ section, slideNumber, sharedBy, onSet, onRename 
       <span className={`section-select-wrap ${sectionClass(section)}`}>
         {section && <span className="sec-dot" aria-hidden />}
         <select
-        ref={menu}
-        className={`section-select${section ? " has-dot" : ""}`}
-        value={section}
-        aria-label={`Section of slide ${slideNumber}`}
-        title="Label this slide so you can jump to it from the Live panel"
-        onChange={(e) => (e.target.value === NEW_NAME ? open("set") : onSet(e.target.value as SlideSection))}
-      >
-        <option value="">No section</option>
-        {SECTIONS.map((s) => (
-          <option key={s.key} value={s.key}>
-            {s.label}
-          </option>
-        ))}
-        {custom && <option value={custom}>{sectionLabel(custom)}</option>}
-        <option value={NEW_NAME}>Custom name…</option>
+          ref={menu}
+          className={`section-select${section ? " has-dot" : ""}`}
+          value={section}
+          aria-label={`Section of slide ${slideNumber}`}
+          title="Label this slide so you can jump to it from the Live panel"
+          onChange={(e) => (e.target.value === NEW_NAME ? open("set") : onSet(e.target.value as SlideSection))}
+        >
+          <option value="">No section</option>
+          {SECTIONS.map((s) => (
+            <option key={s.key} value={s.key}>
+              {s.label}
+            </option>
+          ))}
+          {custom && <option value={custom}>{sectionLabel(custom)}</option>}
+          <option value={NEW_NAME}>Custom name…</option>
         </select>
       </span>
       {custom && (

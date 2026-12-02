@@ -33,6 +33,9 @@ drag-reorder and delete slides (lyrics plus private notes). Edits autosave. Data
    The Live panel then shows one button per section used in the song:
    press **Chorus** to jump to the next chorus after the current slide (pressing again goes to the one after,
    then wraps around), **Bridge** for the bridge, and so on.
+   **Hotkeys:** click **Hotkeys** in the Live bar to give any section a number key (1 to 0). While a song is live,
+   pressing that key does the same as clicking the section's button. The keys are saved on the server, so every browser
+   shares them.
 3. Run the show with **Next / Previous / Blank**, or the keyboard: **â†’ â†“ Space** next, **â† â†‘**
    previous, **B** blank. Shortcuts pause while you are typing in a text box (press **Esc** to leave it).
 
@@ -73,6 +76,10 @@ The control panel has three tabs next to the presentation list:
   with a progress bar and Cancel), preview, rename, and delete. Deleting asks first and warns if
   presentations use the video or it is on the Main display right now; those presentations then go
   back to no video. Files are stored in `DATA_DIR/videos` and checked on upload (type and contents).
+
+## Design
+
+The interface uses one set of design tokens (`client/src/tokens.css`) for color, type, space, radius, shadow and motion, in light and dark. [DESIGN.md](DESIGN.md) describes the tokens and components, and [PRODUCT.md](PRODUCT.md) the product context behind them. The font (Inter) is bundled with the app, so nothing loads from outside your server.
 
 ## Turning on the password
 

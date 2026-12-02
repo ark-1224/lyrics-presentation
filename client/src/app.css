@@ -982,3 +982,13 @@ dialog.import-dialog[open] {
   margin-top: var(--space-2);
   font-size: var(--text-sm);
 }
+
+.field-with-link {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+.field-with-link .field {
+  align-self: stretch;
+}
