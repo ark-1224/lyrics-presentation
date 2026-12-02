@@ -59,6 +59,9 @@
   --logo-tile: #13296b;
   --logo-mark: #e0b43c;
 
+  /* What a display screen looks like in previews */
+  --screen: #000000;
+
   /* Type */
   --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, "Liberation Mono", monospace;

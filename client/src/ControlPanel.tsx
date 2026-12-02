@@ -4,7 +4,7 @@ import type { CustomSection, DisplayState, LiveInfo, Presence, SectionId, SlideS
 import { ApiError, api, setUnauthorizedHandler } from "./api";
 import type { DeepPartialSettings, Presentation, PresentationDetail, SessionInfo, Slide, Video } from "./api";
 import { Library } from "./Library";
-import { LivePanel } from "./LivePanel";
+import { DisplayStatus, LivePanel } from "./LivePanel";
 import { Login } from "./Login";
 import { Logo } from "./Logo";
 import { SlideEditor } from "./SlideEditor";
@@ -101,7 +101,8 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (e.key === "Escape" && isTypingTarget(target)) return void target?.blur(); // back to shortcut mode
-      if (document.querySelector("dialog[open]")) return; // a confirmation is open
+      if (document.querySelector("dialog[open], .menu:popover-open")) return; // a dialog or menu is open
+      if (target?.closest?.("[data-own-keys]")) return; // menus and tabs use the arrow keys themselves
       if (target?.closest?.("[aria-roledescription='sortable']")) return; // keyboard drag-and-drop uses Space/arrows
       const action = shortcutFor({ key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, repeat: e.repeat, target });
       if (!action) return;
@@ -381,12 +382,15 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
           <h1>Lyric Presenter</h1>
           <span className="muted">Control panel</span>
         </div>
+        <DisplayStatus presence={presence} connected={connected} />
         {authRequired && (
-          <button type="button" className="signout" onClick={onSignOut}>
+          <button type="button" className="signout ghost" onClick={onSignOut}>
             Sign out
           </button>
         )}
       </header>
+
+      <LivePanel live={live} display={display} connected={connected} send={send} />
 
       {error && (
         <div className="banner" role="alert">
@@ -396,8 +400,6 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
           </button>
         </div>
       )}
-
-      <LivePanel live={live} display={display} presence={presence} connected={connected} send={send} />
 
       <div className="layout">
         <Library
