@@ -475,7 +475,7 @@ dialog.hotkeys[open] {
 .new-presentation button {
   flex: none;
 }
-.library .pptx-import button {
+.library .pptx-import > button {
   width: 100%;
 }
 .library-list {
@@ -678,5 +678,307 @@ dialog.hotkeys[open] {
 .section-name input {
   width: 12rem;
   min-height: var(--control-h-sm);
+  font-size: var(--text-sm);
+}
+
+/* ---------- panels: Style and Videos share this shell ---------- */
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.editor-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.editor-head h2 {
+  font-size: var(--text-lg);
+  line-height: var(--leading-lg);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- fields ---------- */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.field > span,
+.field > legend {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0;
+}
+.field output {
+  color: var(--ink-3);
+  font-weight: 400;
+}
+.field.checkbox {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+}
+.segmented {
+  display: inline-flex;
+}
+.segmented button {
+  margin-left: -1px;
+  border-radius: 0;
+}
+.segmented button:first-child {
+  margin-left: 0;
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+}
+.segmented button:last-child {
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+.segmented button[aria-pressed="true"] {
+  position: relative;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* ---------- style panel ---------- */
+.style-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.style-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.style-head h3 {
+  font-size: var(--text-md);
+  line-height: var(--leading-md);
+}
+.style-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+@media (max-width: 1000px) {
+  .style-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.style-fields,
+.style-controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.field-group h4 {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.style-preview {
+  position: sticky;
+  top: 7rem;
+}
+.style-preview figure {
+  margin: 0;
+}
+.style-preview figcaption {
+  margin-top: var(--space-1);
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+
+/* ---------- videos ---------- */
+.video-manager .hint {
+  margin-top: calc(var(--space-2) * -1);
+}
+.upload-progress {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--accent-line);
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+}
+.upload-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+.upload-progress progress {
+  width: 100%;
+  height: 0.5rem;
+}
+.video-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.video-list li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.video-info {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-direction: column;
+  min-width: 0;
+}
+.video-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.row-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+dialog.preview-dialog {
+  width: min(52rem, calc(100vw - 2rem));
+  padding: var(--space-3);
+}
+dialog.preview-dialog video {
+  display: block;
+  width: 100%;
+  max-height: 70vh;
+  border-radius: var(--radius-sm);
+  background: var(--screen);
+}
+.preview-dialog-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+}
+
+/* ---------- PowerPoint import ---------- */
+dialog.import-dialog {
+  width: min(54rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+}
+dialog.import-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.import-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-5) 0;
+}
+.import-head h2 {
+  font-size: var(--text-lg);
+  line-height: var(--leading-lg);
+  letter-spacing: -0.01em;
+}
+.import-name {
+  max-width: 30rem;
+  padding: var(--space-4) var(--space-5) 0;
+}
+.import-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5) 0;
+}
+.import-bulk {
+  display: flex;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+.import-note {
+  margin: var(--space-2) var(--space-5) var(--space-4);
+}
+.import-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0 var(--space-5) var(--space-5);
+}
+.import-rows li {
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.import-rows li.excluded {
+  border-style: dashed;
+  background: var(--surface-2);
+}
+.import-row-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+.import-row-head .include {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+.import-row-head .notes-toggle {
+  margin-left: auto;
+}
+.import-rows textarea {
+  resize: vertical;
+}
+.import-rows textarea.notes {
+  margin-top: var(--space-2);
+  background: var(--surface-2);
+}
+.import-foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+.import-foot .error {
+  margin-right: auto;
+}
+.pptx-import .error {
+  margin-top: var(--space-2);
   font-size: var(--text-sm);
 }

@@ -36,53 +36,59 @@ function Slider({ label, value, min, max, step, format, onChange }: {
 function StyleControls({ style, onChange }: { style: DisplayStyle; onChange: (patch: Partial<DisplayStyle>) => void }) {
   return (
     <div className="style-controls">
-      <label className="field">
-        <span>Font</span>
-        <select value={style.font} onChange={(e) => onChange({ font: e.target.value as FontKey })}>
-          {(Object.keys(FONTS) as FontKey[]).map((key) => (
-            <option key={key} value={key}>
-              {FONTS[key].label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <Slider label="Text size" value={style.fontSize} min={2} max={20} step={0.5} format={(v) => `${v}% of screen height`} onChange={(fontSize) => onChange({ fontSize })} />
-      <label className="field">
-        <span>Text color</span>
-        <input type="color" value={style.color} onChange={(e) => onChange({ color: e.target.value })} />
-      </label>
-      <fieldset className="field align">
-        <legend>Alignment</legend>
-        <div className="segmented" role="group" aria-label="Alignment">
-          {ALIGN_OPTIONS.map((o) => (
-            <button key={o.value} type="button" aria-pressed={style.align === o.value} className={style.align === o.value ? "active" : ""} onClick={() => onChange({ align: o.value })}>
-              {o.label}
-            </button>
-          ))}
-        </div>
-      </fieldset>
-      <Slider
-        label="Vertical position"
-        value={style.vertical}
-        min={0}
-        max={100}
-        step={1}
-        format={(v) => (v <= 5 ? "top" : v >= 95 ? "bottom" : v === 50 ? "middle" : `${v}%`)}
-        onChange={(vertical) => onChange({ vertical })}
-      />
-      <Slider
-        label="Outline / shadow"
-        value={style.shadow}
-        min={0}
-        max={10}
-        step={0.5}
-        format={(v) => (v === 0 ? "off" : String(v))}
-        onChange={(shadow) => onChange({ shadow })}
-      />
-      <label className="field checkbox">
-        <input type="checkbox" checked={style.bold} onChange={(e) => onChange({ bold: e.target.checked })} />
-        <span>Bold text</span>
-      </label>
+      <div className="field-group">
+        <h4>Text</h4>
+        <label className="field">
+          <span>Font</span>
+          <select value={style.font} onChange={(e) => onChange({ font: e.target.value as FontKey })}>
+            {(Object.keys(FONTS) as FontKey[]).map((key) => (
+              <option key={key} value={key}>
+                {FONTS[key].label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Slider label="Text size" value={style.fontSize} min={2} max={20} step={0.5} format={(v) => `${v}% of screen height`} onChange={(fontSize) => onChange({ fontSize })} />
+        <label className="field">
+          <span>Text color</span>
+          <input type="color" value={style.color} onChange={(e) => onChange({ color: e.target.value })} />
+        </label>
+        <label className="field checkbox">
+          <input type="checkbox" checked={style.bold} onChange={(e) => onChange({ bold: e.target.checked })} />
+          <span>Bold text</span>
+        </label>
+      </div>
+      <div className="field-group">
+        <h4>Position</h4>
+        <fieldset className="field align">
+          <legend>Alignment</legend>
+          <div className="segmented" role="group" aria-label="Alignment">
+            {ALIGN_OPTIONS.map((o) => (
+              <button key={o.value} type="button" aria-pressed={style.align === o.value} onClick={() => onChange({ align: o.value })}>
+                {o.label}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <Slider
+          label="Vertical position"
+          value={style.vertical}
+          min={0}
+          max={100}
+          step={1}
+          format={(v) => (v <= 5 ? "top" : v >= 95 ? "bottom" : v === 50 ? "middle" : `${v}%`)}
+          onChange={(vertical) => onChange({ vertical })}
+        />
+        <Slider
+          label="Outline / shadow"
+          value={style.shadow}
+          min={0}
+          max={10}
+          step={0.5}
+          format={(v) => (v === 0 ? "off" : String(v))}
+          onChange={(shadow) => onChange({ shadow })}
+        />
+      </div>
     </div>
   );
 }
@@ -92,7 +98,7 @@ function Section({ title, preview, children, onReset }: { title: string; preview
     <section className="style-section">
       <div className="style-head">
         <h3>{title}</h3>
-        <button type="button" onClick={onReset}>
+        <button type="button" className="ghost sm" onClick={onReset} aria-label={`Reset ${title} to defaults`}>
           Reset to defaults
         </button>
       </div>

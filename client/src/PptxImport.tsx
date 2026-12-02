@@ -71,10 +71,10 @@ function ReviewDialog({ preview, onCancel, onSave }: ReviewProps) {
         {emptyCount > 0 && <span className="muted"> · {emptyCount} empty (skipped unless you tick them)</span>}
         {hiddenCount > 0 && <span className="muted"> · {hiddenCount} hidden in PowerPoint</span>}
         <span className="import-bulk">
-          <button type="button" onClick={() => setRows((rs) => rs.map((r) => ({ ...r, include: true })))}>
+          <button type="button" className="sm" onClick={() => setRows((rs) => rs.map((r) => ({ ...r, include: true })))}>
             Include all
           </button>
-          <button type="button" onClick={() => setRows((rs) => rs.map((r) => ({ ...r, include: false })))}>
+          <button type="button" className="sm" onClick={() => setRows((rs) => rs.map((r) => ({ ...r, include: false })))}>
             Include none
           </button>
         </span>
@@ -89,11 +89,11 @@ function ReviewDialog({ preview, onCancel, onSave }: ReviewProps) {
                 <input type="checkbox" checked={r.include} onChange={(e) => update(r.number, { include: e.target.checked })} />
                 <strong>Slide {r.number}</strong>
               </label>
-              {r.empty && <span className="flag">Empty</span>}
-              {r.hidden && <span className="flag">Hidden in PowerPoint</span>}
+              {r.empty && <span className="badge neutral">Empty</span>}
+              {r.hidden && <span className="badge neutral">Hidden in PowerPoint</span>}
               <button
                 type="button"
-                className="notes-toggle"
+                className="notes-toggle ghost sm"
                 aria-expanded={openNotes.has(r.number)}
                 onClick={() =>
                   setOpenNotes((s) => {
