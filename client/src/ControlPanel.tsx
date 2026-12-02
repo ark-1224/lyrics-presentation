@@ -4,6 +4,7 @@ import { isCustomSection, sectionForDigit } from "../../shared/types";
 import type { CustomSection, DisplayState, HotkeyDigit, LiveInfo, Presence, SectionHotkeys, SectionId, SlideSection } from "../../shared/types";
 import { ApiError, api, setUnauthorizedHandler } from "./api";
 import type { DeepPartialSettings, Presentation, PresentationDetail, SessionInfo, Slide, Video } from "./api";
+import { EmptyState } from "./EmptyState";
 import { HotkeysDialog } from "./HotkeysDialog";
 import { Library } from "./Library";
 import { DisplayStatus, LivePanel } from "./LivePanel";
@@ -496,10 +497,14 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
                 onDelete={deleteVideo}
               />
             ) : !detail ? (
-              <section className="editor empty-state">
-                <p className="muted">
-                  {selectedId !== null ? "Loading…" : presentations.length ? "Select a presentation." : "Create your first presentation to begin."}
-                </p>
+              <section className="editor">
+                {selectedId !== null ? (
+                  <p className="muted">Loading…</p>
+                ) : presentations.length ? (
+                  <EmptyState title="Select a presentation">Pick one from the list to edit its slides.</EmptyState>
+                ) : (
+                  <EmptyState title="Create your first presentation">Name one in the list, or import a PowerPoint. Then add slides and press Go live.</EmptyState>
+                )}
               </section>
             ) : tab === "style" ? (
               <StylePanel

@@ -14,8 +14,10 @@ import { CSS } from "@dnd-kit/utilities";
 import type { CustomSection, SectionId, SlideSection } from "../../shared/types";
 import type { Slide } from "./api";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { EmptyState } from "./EmptyState";
+import { Icon } from "./Icon";
+import { Menu } from "./Menu";
 import { SectionPicker } from "./SectionPicker";
-import { sectionClass } from "./sections";
 
 type SaveStatus = "idle" | "saving" | "saved" | "error";
 
@@ -83,22 +85,23 @@ function SlideCard({ slide, index, autoFocus, isLive, onShow, onSetSection, sect
   return (
     <li
       ref={setNodeRef}
-      className={`slide-card${isDragging ? " dragging" : ""}${isLive ? " is-live" : ""}${slide.section ? ` has-section ${sectionClass(slide.section)}` : ""}`}
+      className={`slide-card${isDragging ? " dragging" : ""}${isLive ? " is-live" : ""}`}
       style={{ transform: CSS.Transform.toString(transform), transition }}
     >
       <div className="slide-head">
         <button
           type="button"
           ref={setActivatorNodeRef}
-          className="handle"
+          className="handle ghost icon"
           aria-label={`Drag to reorder slide ${index + 1}`}
           {...attributes}
           {...listeners}
         >
-          ⠿
+          <Icon name="grip" />
         </button>
-        <span className="slide-number">Slide {index + 1}</span>
-        {isLive && <span className="live-badge">ON SCREEN</span>}
+        <span className="slide-number" aria-label={`Slide ${index + 1}`}>
+          {index + 1}
+        </span>
         <SectionPicker
           section={slide.section}
           slideNumber={index + 1}
@@ -106,25 +109,25 @@ function SlideCard({ slide, index, autoFocus, isLive, onShow, onSetSection, sect
           onSet={(section) => onSetSection(slide.id, section)}
           onRename={onRenameSection}
         />
-        <button type="button" className="show-btn" onClick={() => onShow(slide.id)} disabled={isLive} title="Put this slide on the displays">
-          ▶ Show
-        </button>
+        {isLive && <span className="badge">On screen</span>}
+        <span className="slide-head-spacer" />
         <span className={`save-status ${status}`} aria-live="polite">
           {status === "saving" && "Saving…"}
           {status === "saved" && "Saved"}
-          {status === "error" && "Couldn't save – retry by editing"}
+          {status === "error" && "Not saved. Edit the text again to retry."}
         </span>
-        <button type="button" onClick={() => setShowNotes((v) => !v)} aria-expanded={showNotes}>
-          {showNotes ? "Hide notes" : notes ? "Show notes" : "Add notes"}
+        <button type="button" className="sm show-btn" onClick={() => onShow(slide.id)} disabled={isLive} title="Put this slide on the displays">
+          <Icon name="play" />
+          {isLive ? "Showing" : "Show"}
         </button>
-        <button
-          type="button"
-          className="danger-text"
-          // Pass the current (possibly unsaved) text so the parent can skip confirming empty slides.
-          onClick={() => onDelete({ ...slide, lyrics, notes })}
-        >
-          Delete
-        </button>
+        <Menu
+          label={`Actions for slide ${index + 1}`}
+          items={[
+            { label: showNotes ? "Hide notes" : notes ? "Show notes" : "Add notes", icon: "note", onSelect: () => setShowNotes((v) => !v) },
+            // Pass the current (possibly unsaved) text so the parent can skip confirming empty slides.
+            { label: "Delete slide", icon: "trash", danger: true, onSelect: () => onDelete({ ...slide, lyrics, notes }) },
+          ]}
+        />
       </div>
       <textarea
         className="lyrics"
@@ -201,20 +204,35 @@ export function SlideEditor({ name, slides, focusSlideId, isLive, liveSlideId, o
         <span className="muted">
           {slides.length} slide{slides.length === 1 ? "" : "s"}
         </span>
-        {isLive ? (
-          <span className="live-badge">LIVE</span>
-        ) : (
-          <button type="button" className="go-live" onClick={onGoLive} title="Show this presentation on the displays">
-            ● Go live
+        <div className="editor-actions">
+          {isLive ? (
+            <span className="badge">Live</span>
+          ) : (
+            <button type="button" className="primary" onClick={onGoLive} title="Show this presentation on the displays">
+              Go live
+            </button>
+          )}
+          <button type="button" onClick={() => void onAdd()}>
+            <Icon name="plus" />
+            Add slide
           </button>
-        )}
-        <button type="button" className="primary add-top" onClick={() => void onAdd()}>
-          + Add slide
-        </button>
+        </div>
       </div>
       {children}
 
-      {slides.length === 0 && <p className="muted empty">No slides yet. Click “Add slide” to start typing lyrics.</p>}
+      {slides.length === 0 && (
+        <EmptyState
+          title="No slides yet"
+          action={
+            <button type="button" className="primary" onClick={() => void onAdd()}>
+              <Icon name="plus" />
+              Add the first slide
+            </button>
+          }
+        >
+          One slide is one screen of lyrics. Add one, then type or paste the words.
+        </EmptyState>
+      )}
 
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
         <SortableContext items={slides.map((s) => s.id)} strategy={verticalListSortingStrategy}>
@@ -240,7 +258,8 @@ export function SlideEditor({ name, slides, focusSlideId, isLive, liveSlideId, o
 
       {slides.length > 0 && (
         <button type="button" className="add-bottom" onClick={() => void onAdd()}>
-          + Add slide
+          <Icon name="plus" />
+          Add slide
         </button>
       )}
 

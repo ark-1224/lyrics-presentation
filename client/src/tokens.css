@@ -390,7 +390,8 @@ button.link:hover:not(:disabled) {
   color: var(--accent-hover);
 }
 
-input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+/* :where() keeps this rule low-specificity, so any component class can resize a field */
+input:where(:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"])),
 textarea,
 select {
   width: 100%;
@@ -419,7 +420,7 @@ textarea::placeholder {
   color: var(--ink-3);
   opacity: 1;
 }
-input:hover:not(:disabled):not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+input:where(:not([type="checkbox"]):not([type="radio"]):not([type="range"])):hover:not(:disabled),
 textarea:hover:not(:disabled),
 select:hover:not(:disabled) {
   border-color: var(--ink-2);
