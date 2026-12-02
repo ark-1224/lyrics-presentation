@@ -14,6 +14,7 @@ import { sectionLabel } from "./sections";
 import { digitFor, isTypingTarget, shortcutFor } from "./shortcuts";
 import { useSocket } from "./socket";
 import { StylePanel } from "./StylePanel";
+import { Tabs } from "./Tabs";
 import { VideoManager } from "./VideoManager";
 
 type Tab = "slides" | "style" | "videos";
@@ -483,22 +484,7 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
           onDelete={deletePresentation}
         />
         <main id="main" tabIndex={-1} className="workarea">
-          <div className="tabs" role="tablist" aria-label="Sections">
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                role="tab"
-                id={`tab-${t.id}`}
-                aria-selected={tab === t.id}
-                aria-controls="tab-panel"
-                className={tab === t.id ? "active" : ""}
-                onClick={() => setTab(t.id)}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
+          <Tabs label="Sections" tabs={TABS} value={tab} onChange={setTab} panelId="tab-panel" />
           <div id="tab-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
             {tab === "videos" ? (
               <VideoManager

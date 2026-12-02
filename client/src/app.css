@@ -454,3 +454,116 @@ dialog.hotkeys[open] {
   display: flex;
   gap: var(--space-2);
 }
+
+/* ---------- presentation library (the sidebar) ---------- */
+.library {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.library h2 {
+  font-size: var(--text-base);
+  line-height: var(--leading-base);
+  color: var(--ink-2);
+}
+.new-presentation {
+  display: flex;
+  gap: var(--space-2);
+}
+.new-presentation button {
+  flex: none;
+}
+.library .pptx-import button {
+  width: 100%;
+}
+.library-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.library-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-right: var(--space-1);
+  border-radius: var(--radius-sm);
+}
+.library-list li:hover {
+  background: var(--surface-2);
+}
+.library-list li.selected {
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.library-list .select {
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  min-height: 3rem;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  background: transparent;
+  text-align: left;
+  white-space: normal;
+}
+.library-list .select:hover:not(:disabled) {
+  background: transparent;
+}
+.library-list .name {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+.library-list .count {
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+.library-list .rename {
+  margin-block: var(--space-1);
+}
+@media (max-width: 800px) {
+  .library-list {
+    max-height: 16rem;
+    overflow-y: auto;
+  }
+}
+
+/* ---------- tabs ---------- */
+.workarea {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.tabs {
+  display: flex;
+  gap: var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+.tabs button {
+  min-height: 2.5rem;
+  padding: 0 var(--space-1);
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-2);
+  font-weight: 500;
+}
+.tabs button:hover:not(:disabled) {
+  background: transparent;
+  color: var(--ink);
+}
+.tabs button[aria-selected="true"] {
+  border-bottom-color: var(--accent);
+  color: var(--ink);
+}
+.tabs button:focus-visible {
+  outline-offset: -2px;
+  border-radius: var(--radius-sm);
+}

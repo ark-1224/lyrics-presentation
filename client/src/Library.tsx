@@ -2,12 +2,13 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import type { Presentation } from "./api";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { Menu } from "./Menu";
 import { PptxImport } from "./PptxImport";
 
 interface Props {
   presentations: Presentation[];
   selectedId: number | null;
-  /** The presentation currently on the displays (gets a LIVE badge). */
+  /** The presentation currently on the displays (gets a Live badge). */
   livePresentationId: number | null;
   onSelect: (id: number) => void;
   onCreate: (name: string) => Promise<void>;
@@ -18,7 +19,7 @@ interface Props {
   onDelete: (id: number) => Promise<void>;
 }
 
-/** Left column: list of presentations with create / rename / duplicate / delete. */
+/** The presentations: pick one, create one, import one, and rename, duplicate or delete from each row's menu. */
 export function Library({ presentations, selectedId, livePresentationId, onSelect, onCreate, onImported, onRename, onDuplicate, onDelete }: Props) {
   const [newName, setNewName] = useState("");
   const [renamingId, setRenamingId] = useState<number | null>(null);
@@ -45,23 +46,17 @@ export function Library({ presentations, selectedId, livePresentationId, onSelec
     <aside className="library" aria-label="Presentations">
       <h2>Presentations</h2>
       <form className="new-presentation" onSubmit={create}>
-        <input
-          value={newName}
-          onChange={(e) => setNewName(e.target.value)}
-          placeholder="New presentation name"
-          aria-label="New presentation name"
-          maxLength={200}
-        />
-        <button type="submit" className="primary" disabled={!newName.trim()}>
+        <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="New presentation name" aria-label="New presentation name" maxLength={200} />
+        <button type="submit" disabled={!newName.trim()}>
           Create
         </button>
       </form>
 
       <PptxImport onImported={onImported} />
 
-      {presentations.length === 0 && <p className="muted">No presentations yet. Create one above.</p>}
+      {presentations.length === 0 && <p className="muted">No presentations yet. Name one above, or import a PowerPoint.</p>}
 
-      <ul>
+      <ul className="library-list">
         {presentations.map((p) => (
           <li key={p.id} className={p.id === selectedId ? "selected" : ""}>
             {renamingId === p.id ? (
@@ -80,32 +75,28 @@ export function Library({ presentations, selectedId, livePresentationId, onSelec
               />
             ) : (
               <button type="button" className="select" onClick={() => onSelect(p.id)} aria-current={p.id === selectedId}>
-                <span className="name">
-                  {p.name}
-                  {p.id === livePresentationId && <span className="live-badge">LIVE</span>}
+                <span className="name">{p.name}</span>
+                <span className="count">
+                  {p.slideCount} slide{p.slideCount === 1 ? "" : "s"}
                 </span>
-                <span className="count">{p.slideCount} slide{p.slideCount === 1 ? "" : "s"}</span>
               </button>
             )}
-            <span className="row-actions">
-              <button
-                type="button"
-                title="Rename"
-                aria-label={`Rename ${p.name}`}
-                onClick={() => {
-                  setRenamingId(p.id);
-                  setRenameValue(p.name);
-                }}
-              >
-                Rename
-              </button>
-              <button type="button" title="Duplicate" aria-label={`Duplicate ${p.name}`} onClick={() => void onDuplicate(p.id)}>
-                Copy
-              </button>
-              <button type="button" className="danger-text" title="Delete" aria-label={`Delete ${p.name}`} onClick={() => setDeleting(p)}>
-                Delete
-              </button>
-            </span>
+            {p.id === livePresentationId && <span className="badge">Live</span>}
+            <Menu
+              label={`Actions for ${p.name}`}
+              items={[
+                {
+                  label: "Rename",
+                  icon: "pencil",
+                  onSelect: () => {
+                    setRenamingId(p.id);
+                    setRenameValue(p.name);
+                  },
+                },
+                { label: "Duplicate", icon: "copy", onSelect: () => void onDuplicate(p.id) },
+                { label: "Delete", icon: "trash", danger: true, onSelect: () => setDeleting(p) },
+              ]}
+            />
           </li>
         ))}
       </ul>
@@ -114,7 +105,7 @@ export function Library({ presentations, selectedId, livePresentationId, onSelec
         <ConfirmDialog
           title="Delete presentation?"
           message={`"${deleting.name}" and its ${deleting.slideCount} slide${deleting.slideCount === 1 ? "" : "s"} will be permanently deleted. This can't be undone.`}
-          confirmLabel="Delete"
+          confirmLabel="Delete presentation"
           onCancel={() => setDeleting(null)}
           onConfirm={() => {
             const target = deleting;
