@@ -1,0 +1,248 @@
+/*
+ * Shared components: icons, section labels, badges, menus, dialogs, empty states, banners.
+ * Everything reads from tokens.css.
+ */
+
+/* ---------- icons ---------- */
+.icon-svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+.icon-svg.filled {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* ---------- section hues (a dot beside a text label, never a border or text color) ---------- */
+.sec-intro { --sec: var(--hue-1); }
+.sec-verse { --sec: var(--hue-2); }
+.sec-pre-chorus { --sec: var(--hue-3); }
+.sec-chorus { --sec: var(--hue-4); }
+.sec-bridge { --sec: var(--hue-5); }
+.sec-tag { --sec: var(--hue-6); }
+.sec-outro { --sec: var(--hue-7); }
+.sec-custom-0 { --sec: var(--hue-8); }
+.sec-custom-1 { --sec: var(--hue-9); }
+.sec-custom-2 { --sec: var(--hue-10); }
+.sec-custom-3 { --sec: var(--hue-11); }
+.sec-custom-4 { --sec: var(--hue-12); }
+.sec-custom-5 { --sec: var(--hue-13); }
+
+.sec-dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--sec, var(--ink-3));
+}
+.section-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--ink);
+  font-weight: 500;
+}
+.section-label-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- badge ---------- */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  height: 1.25rem;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+.badge.neutral {
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+
+/* ---------- menu ---------- */
+.menu[popover] {
+  margin: 0;
+  inset: auto;
+  min-width: 11rem;
+  padding: var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-2);
+}
+.menu[popover]:popover-open {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+@supports (anchor-name: --a) {
+  .menu[popover] {
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block;
+    margin-block: var(--space-1);
+  }
+}
+.menu button {
+  justify-content: flex-start;
+  width: 100%;
+  text-align: left;
+}
+.menu button:focus-visible {
+  outline-offset: -2px;
+}
+.menu-trigger[aria-expanded="true"] {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .menu[popover] {
+    opacity: 0;
+    translate: 0 -0.25rem;
+    transition:
+      opacity var(--dur-1) var(--ease),
+      translate var(--dur-1) var(--ease),
+      display var(--dur-1),
+      overlay var(--dur-1);
+    transition-behavior: allow-discrete;
+  }
+  .menu[popover]:popover-open {
+    opacity: 1;
+    translate: 0 0;
+  }
+  @starting-style {
+    .menu[popover]:popover-open {
+      opacity: 0;
+      translate: 0 -0.25rem;
+    }
+  }
+}
+
+/* ---------- dialogs (native <dialog>, opened modally) ---------- */
+dialog {
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-3);
+}
+dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  background: var(--scrim);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog {
+    opacity: 0;
+    translate: 0 0.5rem;
+    transition:
+      opacity var(--dur-2) var(--ease),
+      translate var(--dur-2) var(--ease),
+      display var(--dur-2),
+      overlay var(--dur-2);
+    transition-behavior: allow-discrete;
+  }
+  dialog[open] {
+    opacity: 1;
+    translate: 0 0;
+  }
+  dialog::backdrop {
+    opacity: 0;
+    transition:
+      opacity var(--dur-2) var(--ease),
+      display var(--dur-2),
+      overlay var(--dur-2);
+    transition-behavior: allow-discrete;
+  }
+  dialog[open]::backdrop {
+    opacity: 1;
+  }
+  @starting-style {
+    dialog[open] {
+      opacity: 0;
+      translate: 0 0.5rem;
+    }
+    dialog[open]::backdrop {
+      opacity: 0;
+    }
+  }
+}
+
+dialog.confirm {
+  width: min(26rem, calc(100vw - 2rem));
+}
+.dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-5) var(--space-4);
+}
+.dialog-body h2 {
+  font-size: var(--text-lg);
+  line-height: var(--leading-lg);
+  letter-spacing: -0.01em;
+}
+.dialog-body p {
+  color: var(--ink-2);
+  font-size: var(--text-base);
+  line-height: var(--leading-md);
+}
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: 0 var(--space-5) var(--space-5);
+}
+
+/* ---------- empty state ---------- */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-5);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-md);
+  text-align: center;
+}
+.empty-state h3 {
+  font-size: var(--text-md);
+  line-height: var(--leading-md);
+}
+.empty-state p {
+  max-width: 36ch;
+}
+
+/* ---------- banner (errors that need a look) ---------- */
+.banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-4);
+  margin: var(--space-3) var(--space-5) 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--line));
+  border-radius: var(--radius-md);
+  background: var(--danger-soft);
+  color: var(--ink);
+}
+main:focus { outline: none; }

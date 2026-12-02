@@ -372,6 +372,9 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
 
   return (
     <div className="control">
+      <a className="skip-link" href="#main">
+        Skip to slides
+      </a>
       <header className="topbar">
         <Logo className="topbar-logo" />
         <div className="topbar-title">
@@ -412,7 +415,7 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
           onDuplicate={duplicatePresentation}
           onDelete={deletePresentation}
         />
-        <div className="workarea">
+        <main id="main" tabIndex={-1} className="workarea">
           <div className="tabs" role="tablist" aria-label="Sections">
             {TABS.map((t) => (
               <button
@@ -472,7 +475,7 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
               />
             )}
           </div>
-        </div>
+        </main>
       </div>
     </div>
   );

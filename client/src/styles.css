@@ -20,12 +20,6 @@
 .topbar-title { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 0.75rem; }
 .topbar .signout { margin-left: auto; }
 .topbar-logo { width: 2.75rem; height: 2.75rem; }
-.banner {
-  display: flex; justify-content: space-between; align-items: center; gap: 1rem;
-  margin: 0.75rem 1rem 0; padding: 0.5rem 0.75rem;
-  background: color-mix(in srgb, var(--danger) 15%, var(--surface));
-  border: 1px solid var(--danger); border-radius: 6px;
-}
 .layout { flex: 1; display: grid; grid-template-columns: 320px 1fr; gap: 1rem; padding: 1rem; align-items: start; }
 @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }
 
@@ -65,15 +59,6 @@
 .slide-card .notes { margin-top: 0.5rem; font-size: 0.9rem; border-style: dashed; resize: vertical; }
 .add-bottom { margin-top: 0.75rem; width: 100%; border-style: dashed; padding: 0.6rem; }
 
-/* --- confirm dialog --- */
-dialog.confirm {
-  background: var(--surface); color: var(--text);
-  border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; max-width: 26rem;
-}
-dialog.confirm::backdrop { background: rgb(0 0 0 / 0.5); }
-dialog.confirm h2 { margin-bottom: 0.5rem; }
-dialog.confirm p { margin: 0 0 1rem; }
-.confirm-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
 
 /* --- login + misc --- */
 .login { min-height: 100vh; display: grid; place-items: center; }
@@ -284,21 +269,6 @@ dialog.import-dialog[open] { display: flex; flex-direction: column; }
 .jump-list button.current .num { color: inherit; }
 
 /* --- song sections (Verse / Chorus / Bridge ...) --- */
-.sec-intro { --sec: #64748b; }
-.sec-verse { --sec: #3b82f6; }
-.sec-pre-chorus { --sec: #14b8a6; }
-.sec-chorus { --sec: #f59e0b; }
-.sec-bridge { --sec: #a855f7; }
-.sec-tag { --sec: #ec4899; }
-.sec-outro { --sec: #84cc16; }
-/* custom names: one of these, chosen from the name (see sectionClass) */
-.sec-custom-0 { --sec: #ef4444; }
-.sec-custom-1 { --sec: #06b6d4; }
-.sec-custom-2 { --sec: #6366f1; }
-.sec-custom-3 { --sec: #a16207; }
-.sec-custom-4 { --sec: #059669; }
-.sec-custom-5 { --sec: #c026d3; }
-
 /* the row of jump buttons in the Live panel */
 .section-jump { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
 .section-jump-label { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-right: 0.15rem; }
