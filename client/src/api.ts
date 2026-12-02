@@ -1,5 +1,5 @@
 // Thin typed wrapper around the REST API. Mirrors server/repo.ts types.
-import type { CustomSection, ImportRequest, PptxPreview, PresentationSettings, SectionId, SlideSection, Video } from "../../shared/types";
+import type { CustomSection, ImportRequest, PptxPreview, PresentationSettings, SectionHotkeys, SectionId, SlideSection, Video } from "../../shared/types";
 
 export type { PresentationSettings, Video };
 
@@ -83,6 +83,9 @@ export const api = {
 
   updateSettings: (id: number, patch: DeepPartialSettings) =>
     request<PresentationSettings>("PUT", `/api/presentations/${id}/settings`, patch),
+
+  getHotkeys: () => request<{ hotkeys: SectionHotkeys }>("GET", "/api/hotkeys"),
+  setHotkeys: (hotkeys: SectionHotkeys) => request<{ hotkeys: SectionHotkeys }>("PUT", "/api/hotkeys", { hotkeys }),
 
   listVideos: () => request<{ videos: Video[]; maxUploadMb: number }>("GET", "/api/videos"),
   deleteVideo: (id: number) => request<void>("DELETE", `/api/videos/${id}`),

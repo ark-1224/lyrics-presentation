@@ -394,3 +394,63 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.live-notice {
+  margin: 0;
+  padding: var(--space-2) var(--space-5);
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.live-notice:empty {
+  display: none;
+}
+.section-chip kbd {
+  height: 1.125rem;
+  min-width: 1.125rem;
+  margin-left: var(--space-1);
+}
+
+/* ---------- section hotkeys dialog ---------- */
+dialog.hotkeys {
+  width: min(30rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+}
+dialog.hotkeys[open] {
+  display: flex;
+  flex-direction: column;
+}
+.hotkeys-list {
+  overflow-y: auto;
+  padding-inline: var(--space-5);
+  border-block: 1px solid var(--line);
+}
+.hotkeys-list li + li {
+  border-top: 1px solid var(--line);
+}
+.hotkey-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+}
+.hotkey-row select {
+  flex: none;
+  width: 6.5rem;
+}
+.hotkeys-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+.hotkeys-foot p {
+  min-height: var(--leading-sm);
+}
+.hotkeys-buttons {
+  display: flex;
+  gap: var(--space-2);
+}

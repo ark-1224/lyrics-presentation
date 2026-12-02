@@ -1,3 +1,6 @@
+import { isHotkeyDigit } from "../../shared/types";
+import type { HotkeyDigit } from "../../shared/types";
+
 export type ShortcutAction = "next" | "prev" | "blank";
 
 /** The shortcut legend shown on the control panel. Kept next to the logic so they can't drift apart. */
@@ -5,6 +8,7 @@ export const SHORTCUT_HELP: { keys: string; label: string }[] = [
   { keys: "→  ↓  Space  PgDn", label: "Next slide" },
   { keys: "←  ↑  PgUp", label: "Previous slide" },
   { keys: "B", label: "Blank / show text" },
+  { keys: "1–0", label: "Jump to a section (set under Hotkeys)" },
   { keys: "Esc", label: "Leave a text box to use shortcuts again" },
 ];
 
@@ -21,6 +25,12 @@ interface KeyLike {
 export function isTypingTarget(target: KeyLike["target"]): boolean {
   const tag = target?.tagName?.toUpperCase();
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable === true;
+}
+
+/** A number key pressed outside a text field, with no modifiers: the candidate for a section hotkey. */
+export function digitFor(e: KeyLike): HotkeyDigit | null {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || isTypingTarget(e.target)) return null;
+  return isHotkeyDigit(e.key) ? e.key : null;
 }
 
 /** Map a key press to a live action, or null if it isn't one of ours. Pure, so it is easy to test. */

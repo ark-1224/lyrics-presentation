@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { mergeSettings } from "../../shared/types";
-import type { CustomSection, DisplayState, LiveInfo, Presence, SectionId, SlideSection } from "../../shared/types";
+import { isCustomSection, sectionForDigit } from "../../shared/types";
+import type { CustomSection, DisplayState, HotkeyDigit, LiveInfo, Presence, SectionHotkeys, SectionId, SlideSection } from "../../shared/types";
 import { ApiError, api, setUnauthorizedHandler } from "./api";
 import type { DeepPartialSettings, Presentation, PresentationDetail, SessionInfo, Slide, Video } from "./api";
+import { HotkeysDialog } from "./HotkeysDialog";
 import { Library } from "./Library";
 import { DisplayStatus, LivePanel } from "./LivePanel";
 import { Login } from "./Login";
 import { Logo } from "./Logo";
 import { SlideEditor } from "./SlideEditor";
-import { isTypingTarget, shortcutFor } from "./shortcuts";
+import { sectionLabel } from "./sections";
+import { digitFor, isTypingTarget, shortcutFor } from "./shortcuts";
 import { useSocket } from "./socket";
 import { StylePanel } from "./StylePanel";
 import { VideoManager } from "./VideoManager";
@@ -78,6 +81,13 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
   const [maxUploadMb, setMaxUploadMb] = useState(500);
   const [tab, setTab] = useState<Tab>("slides");
   const [error, setError] = useState("");
+  // Number keys that jump to a section (saved on the server).
+  const [hotkeys, setHotkeys] = useState<SectionHotkeys>({});
+  const [hotkeysOpen, setHotkeysOpen] = useState(false);
+  const [hotkeyError, setHotkeyError] = useState("");
+  // A short message in the Live bar, e.g. when a hotkey has nothing to jump to.
+  const [notice, setNotice] = useState("");
+  const noticeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   // Live state, pushed by the server over the WebSocket.
   const [live, setLive] = useState<LiveInfo | null>(null);
@@ -96,8 +106,29 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
     setError(err instanceof Error ? err.message : "Something went wrong");
   }, []);
 
+  // The key handler below is set up once, so it reads the newest state through this ref.
+  const latest = useRef({ hotkeys, live, connected });
+  useEffect(() => {
+    latest.current = { hotkeys, live, connected };
+  });
+
+  const say = useCallback((message: string) => {
+    setNotice(message);
+    clearTimeout(noticeTimer.current);
+    noticeTimer.current = setTimeout(() => setNotice(""), 4000);
+  }, []);
+
   // --- Keyboard shortcuts for the live controls ----------------------------------------------
   useEffect(() => {
+    /** A number key: jump to the section it is assigned to, if the live song has one. */
+    const onDigit = (digit: HotkeyDigit, e: KeyboardEvent) => {
+      const { hotkeys: keys, live: song, connected: online } = latest.current;
+      const section = sectionForDigit(keys, digit);
+      if (!section || !online || song?.presentationId == null) return;
+      e.preventDefault();
+      if (!song.slides.some((s) => s.section === section)) return say(`No slide in this song is labelled ${sectionLabel(section)}.`);
+      send({ type: "section", section });
+    };
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (e.key === "Escape" && isTypingTarget(target)) return void target?.blur(); // back to shortcut mode
@@ -105,7 +136,11 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
       if (target?.closest?.("[data-own-keys]")) return; // menus and tabs use the arrow keys themselves
       if (target?.closest?.("[aria-roledescription='sortable']")) return; // keyboard drag-and-drop uses Space/arrows
       const action = shortcutFor({ key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, repeat: e.repeat, target });
-      if (!action) return;
+      if (!action) {
+        const digit = digitFor({ key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, repeat: e.repeat, target });
+        if (digit) onDigit(digit, e);
+        return;
+      }
       e.preventDefault();
       send({ type: action });
     };
@@ -119,7 +154,7 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
     };
-  }, [send]);
+  }, [send, say]);
 
   // --- Loading data ----------------------------------------------------------------------------
   const applyList = useCallback((list: Presentation[]) => {
@@ -138,6 +173,10 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
 
   useEffect(() => {
     api.listPresentations().then(applyList).catch(fail);
+    api
+      .getHotkeys()
+      .then((r) => setHotkeys(r.hotkeys))
+      .catch(fail);
     api
       .listVideos()
       .then((r) => {
@@ -256,6 +295,19 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
     } catch (err) {
       setSlides((ss) => ss.map((s) => (s.id === id ? { ...s, section: before } : s)));
       fail(err);
+    }
+  }
+
+  /** Save the hotkeys at once; put the old ones back (and say so) if the server refuses. */
+  async function changeHotkeys(next: SectionHotkeys) {
+    const before = hotkeys;
+    setHotkeys(next);
+    setHotkeyError("");
+    try {
+      setHotkeys((await api.setHotkeys(next)).hotkeys);
+    } catch (err) {
+      setHotkeys(before);
+      if (!(err instanceof ApiError && err.status === 401)) setHotkeyError("Couldn't save the hotkeys. The previous keys are back.");
     }
   }
 
@@ -390,7 +442,20 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
         )}
       </header>
 
-      <LivePanel live={live} display={display} connected={connected} send={send} />
+      <LivePanel live={live} display={display} connected={connected} send={send} hotkeys={hotkeys} notice={notice} onEditHotkeys={() => setHotkeysOpen(true)} />
+
+      {hotkeysOpen && (
+        <HotkeysDialog
+          hotkeys={hotkeys}
+          customSections={[...new Set([...(detail?.slides ?? []), ...(live?.slides ?? [])].map((s) => s.section).filter(isCustomSection))]}
+          error={hotkeyError}
+          onChange={(next) => void changeHotkeys(next)}
+          onClose={() => {
+            setHotkeysOpen(false);
+            setHotkeyError("");
+          }}
+        />
+      )}
 
       {error && (
         <div className="banner" role="alert">

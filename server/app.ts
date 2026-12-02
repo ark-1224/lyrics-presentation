@@ -8,6 +8,7 @@ import type { Db } from "./db.js";
 import { createLive } from "./live.js";
 import { createRepo } from "./repo.js";
 import { importRoutes } from "./routes/import.js";
+import { hotkeyRoutes } from "./routes/hotkeys.js";
 import { presentationRoutes } from "./routes/presentations.js";
 import { mediaRoute, videoRoutes } from "./routes/videos.js";
 
@@ -65,6 +66,7 @@ export function createApp(config: Config, services: Services) {
   // Everything below needs the shared password (when APP_PASSWORD is set).
   api.use(auth.requireAuth);
   api.use(presentationRoutes(repo, live.refresh));
+  api.use(hotkeyRoutes(repo));
   api.use(videoRoutes(repo, config, live.refresh));
   api.use(importRoutes(repo, config));
   api.use((_req, res) => void res.status(404).json({ error: "Not found" }));

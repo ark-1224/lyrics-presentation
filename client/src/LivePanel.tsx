@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { ClientCommand, DisplayState, LiveInfo, Presence } from "../../shared/types";
+import type { ClientCommand, DisplayState, LiveInfo, Presence, SectionHotkeys } from "../../shared/types";
 import { DisplayView } from "./DisplayView";
 import { Icon } from "./Icon";
 import { togglePopoverFrom } from "./popover";
@@ -13,6 +13,11 @@ interface Props {
   /** Is the control panel's own connection to the server up? */
   connected: boolean;
   send: (cmd: ClientCommand) => void;
+  /** Number keys assigned to sections, shown on the section buttons. */
+  hotkeys: SectionHotkeys;
+  /** A short message, e.g. when a hotkey has nothing to jump to. */
+  notice: string;
+  onEditHotkeys: () => void;
 }
 
 /** on = connected; off = not connected; unknown = we can't tell because our own connection is down. */
@@ -78,7 +83,7 @@ function JumpList({ live, enabled, open, send }: { live: LiveInfo; enabled: bool
  * Pressing one jumps to the next slide with that label after the current slide, then wraps around,
  * so repeated presses walk through a repeating chorus. The button for the section on screen is marked.
  */
-function SectionButtons({ live, enabled, send }: { live: LiveInfo; enabled: boolean; send: (cmd: ClientCommand) => void }) {
+function SectionButtons({ live, enabled, hotkeys, send }: { live: LiveInfo; enabled: boolean; hotkeys: SectionHotkeys; send: (cmd: ClientCommand) => void }) {
   const buttons = sectionButtons(live.slides);
   const current = live.slides.find((s) => s.id === live.slideId)?.section ?? "";
   if (buttons.length === 0) return null;
@@ -91,12 +96,14 @@ function SectionButtons({ live, enabled, send }: { live: LiveInfo; enabled: bool
           className={`section-chip ${sectionClass(b.key)}`}
           aria-current={current === b.key ? "true" : undefined}
           aria-disabled={!enabled}
+          aria-keyshortcuts={hotkeys[b.key]}
           title={b.count > 1 ? `Next ${b.label} (${b.count} in this song)` : `Go to the ${b.label}`}
           onClick={() => enabled && send({ type: "section", section: b.key })}
         >
           <span className="sec-dot" aria-hidden />
           {b.label}
           {b.count > 1 && <span className="count">×{b.count}</span>}
+          {hotkeys[b.key] && <kbd>{hotkeys[b.key]}</kbd>}
         </button>
       ))}
     </div>
@@ -108,7 +115,7 @@ function SectionButtons({ live, enabled, send }: { live: LiveInfo; enabled: bool
  * the section buttons are one click away whichever slide is being edited. The previews and the
  * slide list open from it as a panel.
  */
-export function LivePanel({ live, display, connected, send }: Props) {
+export function LivePanel({ live, display, connected, send, hotkeys, notice, onEditHotkeys }: Props) {
   // While our own connection is down the commands would be dropped, so the buttons are disabled.
   const isLive = live?.presentationId != null && connected;
   const hasSong = live?.presentationId != null;
@@ -184,7 +191,12 @@ export function LivePanel({ live, display, connected, send }: Props) {
           <p className="live-now live-now-empty">Nothing is live. Choose a presentation and press Go live.</p>
         )}
 
-        {hasSong && live.slides.length > 0 && <SectionButtons live={live} enabled={isLive} send={send} />}
+        {hasSong && live.slides.length > 0 && <SectionButtons live={live} enabled={isLive} hotkeys={hotkeys} send={send} />}
+
+        <button type="button" className="live-hotkeys" aria-label="Section hotkeys" title="Choose a number key for each Jump to button" onClick={onEditHotkeys}>
+          <Icon name="keyboard" />
+          <span className="hide-narrow">Hotkeys</span>
+        </button>
 
         <button
           ref={trigger}
@@ -198,6 +210,10 @@ export function LivePanel({ live, display, connected, send }: Props) {
           <Icon name="down" />
         </button>
       </div>
+
+      <p className="live-notice" role="status">
+        {notice}
+      </p>
 
       {/* Announces slide changes to screen readers without moving focus. */}
       <p className="visually-hidden" role="status">
