@@ -59,7 +59,8 @@ reconnects by itself. Private notes are never sent to the display windows.
 
 ## Importing from PowerPoint
 
-Click **Import PowerPoint** in the top bar and pick a file. You get a review
+Click **Import PowerPoint** in the **Songs** tab, beside the search box (on a phone, also under
+**More**), and pick a file. You get a review
 screen before anything is saved:
 
 - every slide becomes one lyric slide, in slideshow order; the slide's text is the lyrics and its
@@ -76,7 +77,7 @@ unreasonable size are refused.
 
 ## Find lyrics
 
-**Find lyrics** is in the top bar, the bottom strip and, on a phone, under **More**.
+**Find lyrics** is in the bottom strip and, on a phone, under **More**.
 
 - **Search the web (new tab)** opens a DuckDuckGo search for the song in a new tab. The app itself does
   not fetch lyrics from anywhere and needs no key.

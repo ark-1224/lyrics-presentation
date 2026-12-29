@@ -588,15 +588,6 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
       <header className="topbar">
         <Logo className="topbar-logo" />
         <h1>Lyric Presenter</h1>
-        <button type="button" className="tool" onClick={() => setNaming(true)}>
-          New song
-        </button>
-        <button type="button" className="tool" onClick={importer.pick} disabled={importer.busy}>
-          {importer.busy ? "Reading file…" : "Import PowerPoint"}
-        </button>
-        <button type="button" className="tool" onClick={openFind}>
-          Find lyrics
-        </button>
         <button type="button" className="tool" title="Keyboard shortcuts and section hotkeys" onClick={() => setHotkeysOpen(true)}>
           Hotkeys
         </button>
@@ -606,7 +597,7 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
             Sign out
           </button>
         )}
-        {/* On a phone the toolbar and the dock's buttons live in here. */}
+        {/* On a phone the toolbar, the dock's buttons and New song / Import live in here. */}
         <Menu
           label="More actions"
           text="More"
