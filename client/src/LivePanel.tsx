@@ -11,6 +11,8 @@ interface Props {
   send: (cmd: ClientCommand) => void;
   /** Number keys assigned to sections, shown on the section buttons. */
   hotkeys: SectionHotkeys;
+  /** Is the B shortcut on? */
+  blankKey: boolean;
   /** A short message, e.g. when a hotkey has nothing to jump to. */
   notice: string;
 }
@@ -76,7 +78,7 @@ function SectionButtons({ live, enabled, hotkeys, send }: { live: LiveInfo; enab
  * The right side of the control panel: what is on the screens right now, and the controls for it.
  * It shows the live song, which is not always the song selected on the left.
  */
-export function LivePanel({ live, display, connected, send, hotkeys, notice }: Props) {
+export function LivePanel({ live, display, connected, send, hotkeys, blankKey, notice }: Props) {
   // While our own connection is down the commands would be dropped, so the buttons are disabled.
   const hasSong = live?.presentationId != null;
   const isLive = hasSong && connected;
@@ -99,23 +101,26 @@ export function LivePanel({ live, display, connected, send, hotkeys, notice }: P
         {position && <strong>{position}</strong>}
       </div>
 
-      <figure className="main-preview">
-        <div className="screen">{hasSong && display && <DisplayView kind="main" state={display} preview stillVideo />}</div>
-        <figcaption className="visually-hidden">Main display preview</figcaption>
-      </figure>
-
-      <div className="live-side-row">
-        <figure className="singers-preview">
-          <div className="screen">{hasSong && display && <DisplayView kind="singers" state={display} preview />}</div>
-          <figcaption className="muted">Singers</figcaption>
+      {/* The previews give up height first, so the buttons below never leave the screen. */}
+      <div className="live-view">
+        <figure className="main-preview">
+          <div className="screen">{hasSong && display && <DisplayView kind="main" state={display} preview stillVideo />}</div>
+          <figcaption className="visually-hidden">Main display preview</figcaption>
         </figure>
-        <div className="peek next">
-          <h3>Next slide</h3>
-          <pre>{hasSong ? (live.nextLyrics ?? "End of song") : "—"}</pre>
-        </div>
-        <div className="peek">
-          <h3>Private notes</h3>
-          <pre>{hasSong ? live.notes || "No notes for this slide." : "—"}</pre>
+
+        <div className="live-side-row">
+          <figure className="singers-preview">
+            <div className="screen">{hasSong && display && <DisplayView kind="singers" state={display} preview />}</div>
+            <figcaption className="muted">Singers</figcaption>
+          </figure>
+          <div className="peek next">
+            <h3>Next slide</h3>
+            <pre>{hasSong ? (live.nextLyrics ?? "End of song") : "—"}</pre>
+          </div>
+          <div className="peek">
+            <h3>Private notes</h3>
+            <pre>{hasSong ? live.notes || "No notes for this slide." : "—"}</pre>
+          </div>
         </div>
       </div>
 
@@ -128,7 +133,7 @@ export function LivePanel({ live, display, connected, send, hotkeys, notice }: P
           Next
           <Icon name="next" />
         </button>
-        <button type="button" className={`lg${blank ? " blank-on" : ""}`} disabled={!isLive} onClick={() => send({ type: "blank" })} title="Hide or show the words on the Main display (B)">
+        <button type="button" className={`lg${blank ? " blank-on" : ""}`} disabled={!isLive} onClick={() => send({ type: "blank" })} title={`Hide or show the words on the Main display${blankKey ? " (B)" : ""}`}>
           {blank ? "Show main" : "Blank main"}
         </button>
       </div>

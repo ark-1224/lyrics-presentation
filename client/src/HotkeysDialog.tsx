@@ -12,11 +12,14 @@ interface Props {
   /** Set when the last change could not be saved. */
   error: string;
   onChange: (next: SectionHotkeys) => void;
+  /** Are B, / and the number keys on? */
+  singleKeys: boolean;
+  onSingleKeys: (on: boolean) => void;
   onClose: () => void;
 }
 
 /** Assign a number key to each Jump to section button. Choices are saved as they are made. */
-export function HotkeysDialog({ hotkeys, customSections, error, onChange, onClose }: Props) {
+export function HotkeysDialog({ hotkeys, customSections, error, onChange, singleKeys, onSingleKeys, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [message, setMessage] = useState("");
 
@@ -44,15 +47,23 @@ export function HotkeysDialog({ hotkeys, customSections, error, onChange, onClos
     <dialog ref={ref} className="hotkeys" aria-labelledby="hotkeys-title" onClose={onClose}>
       <div className="dialog-body">
         <h2 id="hotkeys-title">Hotkeys</h2>
+        <label className="field checkbox">
+          <input type="checkbox" role="switch" checked={singleKeys} onChange={(e) => onSingleKeys(e.target.checked)} />
+          <span>Single-key shortcuts</span>
+        </label>
+        <p>Covers B, / and 1 to 0, and is remembered in this browser. The arrow keys, Space, Page Up, Page Down and Esc always work.</p>
         <dl className="shortcuts" aria-label="Keyboard shortcuts">
           {SHORTCUT_HELP.map((s) => (
-            <div key={s.keys}>
+            <div key={s.keys} className={s.single && !singleKeys ? "off" : undefined}>
               <dt>
                 {s.keys.split(/\s{2,}/).map((k) => (
                   <kbd key={k}>{k}</kbd>
                 ))}
               </dt>
-              <dd>{s.label}</dd>
+              <dd>
+                {s.label}
+                {s.single && !singleKeys && " (off)"}
+              </dd>
             </div>
           ))}
         </dl>

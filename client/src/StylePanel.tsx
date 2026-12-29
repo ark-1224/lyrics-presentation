@@ -1,22 +1,30 @@
-import type { ReactNode } from "react";
 import { DEFAULT_SETTINGS, FONTS } from "../../shared/types";
 import type { Align, DisplayState, DisplayStyle, FontKey, PresentationSettings } from "../../shared/types";
 import type { DeepPartialSettings, Video } from "./api";
 import { DisplayView } from "./DisplayView";
 
+export type StyleTarget = "main" | "singers";
+
 interface Props {
   settings: PresentationSettings;
   videos: Video[];
-  /** Text shown in the previews (the live or first slide, or a sample). */
+  /** Text shown in the preview (the live or first slide, or a sample). */
   sampleText: string;
+  /** Which display's style is being set. Held by the caller, so it survives closing the dock. */
+  target: StyleTarget;
+  onTarget: (target: StyleTarget) => void;
   onChange: (patch: DeepPartialSettings) => void;
-  onManageVideos: () => void;
 }
 
 const ALIGN_OPTIONS: { value: Align; label: string }[] = [
   { value: "left", label: "Left" },
   { value: "center", label: "Center" },
   { value: "right", label: "Right" },
+];
+
+const TARGETS: { value: StyleTarget; label: string }[] = [
+  { value: "main", label: "Main display" },
+  { value: "singers", label: "Singers display" },
 ];
 
 function Slider({ label, value, min, max, step, format, onChange }: {
@@ -33,15 +41,45 @@ function Slider({ label, value, min, max, step, format, onChange }: {
   );
 }
 
-/** Controls shared by both displays: font, size, color, alignment, vertical position, outline. */
-function StyleControls({ style, onChange }: { style: DisplayStyle; onChange: (patch: Partial<DisplayStyle>) => void }) {
+/**
+ * The Text style panel, for the selected song. Changes apply to the preview instantly and reach the
+ * live displays a moment later (the parent debounces the save); nothing here needs a Save button.
+ */
+export function StylePanel({ settings, videos, sampleText, target, onTarget, onChange }: Props) {
+  const video = videos.find((v) => v.id === settings.main.videoId);
+  // A throwaway display state, so the preview reacts instantly without waiting for the server.
+  const sample: DisplayState = { version: 0, blank: false, lyrics: sampleText, settings, videoUrl: video?.url ?? null };
+
+  const { videoId: _keepVideo, ...mainDefaults } = DEFAULT_SETTINGS.main; // eslint-disable-line @typescript-eslint/no-unused-vars
+
+  const style: DisplayStyle = settings[target];
+  const set = (patch: Partial<DisplayStyle>) => onChange({ [target]: patch });
+  const name = TARGETS.find((t) => t.value === target)!.label;
+
   return (
-    <div className="style-controls">
-      <div className="field-group">
-        <h4>Text</h4>
+    <div className="style-panel">
+      <div className="style-target">
+        <div className="segmented" role="group" aria-label="Which display">
+          {TARGETS.map((t) => (
+            <button key={t.value} type="button" aria-pressed={target === t.value} onClick={() => onTarget(t.value)}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          className="ghost sm"
+          aria-label={`Reset ${name} to defaults`}
+          onClick={() => onChange(target === "main" ? { main: mainDefaults } : { singers: DEFAULT_SETTINGS.singers })}
+        >
+          Reset to defaults
+        </button>
+      </div>
+
+      <div className="style-fields">
         <label className="field">
           <span>Font</span>
-          <select value={style.font} onChange={(e) => onChange({ font: e.target.value as FontKey })}>
+          <select value={style.font} onChange={(e) => set({ font: e.target.value as FontKey })}>
             {(Object.keys(FONTS) as FontKey[]).map((key) => (
               <option key={key} value={key}>
                 {FONTS[key].label}
@@ -49,23 +87,16 @@ function StyleControls({ style, onChange }: { style: DisplayStyle; onChange: (pa
             ))}
           </select>
         </label>
-        <Slider label="Text size" value={style.fontSize} min={2} max={20} step={0.5} format={(v) => `${v}% of screen height`} onChange={(fontSize) => onChange({ fontSize })} />
+        <Slider label="Text size" value={style.fontSize} min={2} max={20} step={0.5} format={(v) => `${v}% of screen height`} onChange={(fontSize) => set({ fontSize })} />
         <label className="field">
           <span>Text color</span>
-          <input type="color" value={style.color} onChange={(e) => onChange({ color: e.target.value })} />
+          <input type="color" value={style.color} onChange={(e) => set({ color: e.target.value })} />
         </label>
-        <label className="field checkbox">
-          <input type="checkbox" checked={style.bold} onChange={(e) => onChange({ bold: e.target.checked })} />
-          <span>Bold text</span>
-        </label>
-      </div>
-      <div className="field-group">
-        <h4>Position</h4>
         <fieldset className="field align">
           <legend>Alignment</legend>
           <div className="segmented" role="group" aria-label="Alignment">
             {ALIGN_OPTIONS.map((o) => (
-              <button key={o.value} type="button" aria-pressed={style.align === o.value} onClick={() => onChange({ align: o.value })}>
+              <button key={o.value} type="button" aria-pressed={style.align === o.value} onClick={() => set({ align: o.value })}>
                 {o.label}
               </button>
             ))}
@@ -78,106 +109,27 @@ function StyleControls({ style, onChange }: { style: DisplayStyle; onChange: (pa
           max={100}
           step={1}
           format={(v) => (v <= 5 ? "top" : v >= 95 ? "bottom" : v === 50 ? "middle" : `${v}%`)}
-          onChange={(vertical) => onChange({ vertical })}
+          onChange={(vertical) => set({ vertical })}
         />
-        <Slider
-          label="Outline / shadow"
-          value={style.shadow}
-          min={0}
-          max={10}
-          step={0.5}
-          format={(v) => (v === 0 ? "off" : String(v))}
-          onChange={(shadow) => onChange({ shadow })}
-        />
-      </div>
-    </div>
-  );
-}
-
-function Section({ title, preview, children, onReset }: { title: string; preview: ReactNode; children: ReactNode; onReset: () => void }) {
-  return (
-    <section className="style-section">
-      <div className="style-head">
-        <h3>{title}</h3>
-        <button type="button" className="ghost sm" onClick={onReset} aria-label={`Reset ${title} to defaults`}>
-          Reset to defaults
-        </button>
-      </div>
-      <div className="style-body">
-        <div className="style-fields">{children}</div>
-        <div className="style-preview">{preview}</div>
-      </div>
-    </section>
-  );
-}
-
-/**
- * Styling for one presentation. Changes apply to the preview instantly and reach the live
- * displays a moment later (the parent debounces the save); nothing here needs a Save button.
- */
-export function StylePanel({ settings, videos, sampleText, onChange, onManageVideos }: Props) {
-  const video = videos.find((v) => v.id === settings.main.videoId);
-  // A throwaway display state, so the previews react instantly without waiting for the server.
-  const sample: DisplayState = { version: 0, blank: false, lyrics: sampleText, settings, videoUrl: video?.url ?? null };
-
-  const { videoId: _keepVideo, ...mainDefaults } = DEFAULT_SETTINGS.main; // eslint-disable-line @typescript-eslint/no-unused-vars
-
-  return (
-    <section className="editor style-panel" aria-label="Styling">
-      <div className="editor-head">
-        <h2>Style</h2>
-        <span className="muted">Applies to this presentation. Changes show on the displays right away.</span>
-      </div>
-
-      <Section
-        title="Main display (video + lyrics)"
-        onReset={() => onChange({ main: mainDefaults })}
-        preview={
-          <figure>
-            <div className="preview-box">
-              <DisplayView kind="main" state={sample} preview stillVideo />
-            </div>
-            <figcaption>{video ? "Preview on the video's first frame" : "Preview (no video selected)"}</figcaption>
-          </figure>
-        }
-      >
-        <div className="field-with-link">
-          <label className="field">
-            <span>Background video</span>
-            <select value={settings.main.videoId ?? ""} onChange={(e) => onChange({ main: { videoId: e.target.value ? Number(e.target.value) : null } })}>
-              <option value="">None (black)</option>
-              {videos.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button type="button" className="link" onClick={onManageVideos}>
-            Upload or manage videos…
-          </button>
-        </div>
-        <StyleControls style={settings.main} onChange={(patch) => onChange({ main: patch })} />
-      </Section>
-
-      <Section
-        title="Singers display (lyrics only)"
-        onReset={() => onChange({ singers: DEFAULT_SETTINGS.singers })}
-        preview={
-          <figure>
-            <div className="preview-box">
-              <DisplayView kind="singers" state={sample} preview />
-            </div>
-            <figcaption>Preview</figcaption>
-          </figure>
-        }
-      >
-        <label className="field">
-          <span>Background color</span>
-          <input type="color" value={settings.singers.backgroundColor} onChange={(e) => onChange({ singers: { backgroundColor: e.target.value } })} />
+        <Slider label="Outline / shadow" value={style.shadow} min={0} max={10} step={0.5} format={(v) => (v === 0 ? "off" : String(v))} onChange={(shadow) => set({ shadow })} />
+        <label className="field checkbox">
+          <input type="checkbox" checked={style.bold} onChange={(e) => set({ bold: e.target.checked })} />
+          <span>Bold text</span>
         </label>
-        <StyleControls style={settings.singers} onChange={(patch) => onChange({ singers: patch })} />
-      </Section>
-    </section>
+        {target === "singers" && (
+          <label className="field">
+            <span>Background color</span>
+            <input type="color" value={settings.singers.backgroundColor} onChange={(e) => onChange({ singers: { backgroundColor: e.target.value } })} />
+          </label>
+        )}
+      </div>
+
+      <figure className="style-preview">
+        <div className="preview-box">
+          <DisplayView kind={target} state={sample} preview stillVideo />
+        </div>
+        <figcaption>{target === "singers" ? "Preview" : video ? "Preview on the video's first frame" : "Preview (no video selected)"}</figcaption>
+      </figure>
+    </div>
   );
 }

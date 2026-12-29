@@ -25,6 +25,16 @@ describe("keyboard shortcuts", () => {
     expect(digitFor({ key: "1", target: { tagName: "INPUT" } })).toBeNull();
   });
 
+  it("can switch off the single-key shortcuts, and only those", () => {
+    for (const key of ["b", "B", "/"]) expect(shortcutFor({ key }, false)).toBeNull();
+    expect(digitFor({ key: "1" }, false)).toBeNull();
+    expect(shortcutFor({ key: "ArrowRight" }, false)).toBe("next");
+    expect(shortcutFor({ key: " " }, false)).toBe("next");
+    expect(shortcutFor({ key: "PageUp" }, false)).toBe("prev");
+    expect(shortcutFor({ key: "b" }, true)).toBe("blank");
+    expect(digitFor({ key: "1" }, true)).toBe("1");
+  });
+
   it("sends nothing while nothing is live, so B cannot leave the next song blank", () => {
     expect(commandFor("blank", false)).toBeNull();
     expect(commandFor("next", false)).toBeNull();

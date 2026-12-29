@@ -19,6 +19,8 @@ interface Props {
   connected: boolean;
   editing: boolean;
   onEditing: (editing: boolean) => void;
+  /** Is the "/" shortcut on? */
+  slashKey: boolean;
   query: string;
   onQuery: (query: string) => void;
   /** A card was clicked: show it (live song) or select it (any other song). */
@@ -30,7 +32,7 @@ interface Props {
 }
 
 /** The selected song: its slides as cards, with search and "scroll to" buttons, or in edit mode. */
-export function SlidesTab({ name, slides, songLive, liveSlideId, selectedSlideId, connected, editing, onEditing, query, onQuery, onPick, onGoLive, onAdd, editor }: Props) {
+export function SlidesTab({ name, slides, songLive, liveSlideId, selectedSlideId, connected, editing, onEditing, slashKey, query, onQuery, onPick, onGoLive, onAdd, editor }: Props) {
   const box = useRef<HTMLDivElement>(null);
   /** The live slide, while it is scrolled out of view. */
   const [awayId, setAwayId] = useState<number | null>(null);
@@ -103,7 +105,7 @@ export function SlidesTab({ name, slides, songLive, liveSlideId, selectedSlideId
           data-search="slides"
           value={query}
           onChange={(e) => onQuery(e.target.value)}
-          placeholder="Find a slide by any words (press /)"
+          placeholder={`Find a slide by any words${slashKey ? " (press /)" : ""}`}
           aria-label="Find a slide by its words"
         />
       )}
