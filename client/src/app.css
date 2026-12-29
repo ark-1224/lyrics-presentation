@@ -1140,6 +1140,60 @@ dialog.import-dialog[open] {
   margin-right: auto;
 }
 
+/* ---------- find lyrics: search and paste in the dock, then the review step ---------- */
+.find {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: var(--space-4);
+  height: 100%;
+}
+.find-search,
+.find-paste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+}
+.find-search button,
+.find-paste button {
+  align-self: flex-start;
+}
+.find-paste button {
+  align-self: flex-end;
+}
+.find-search p {
+  font-size: var(--text-sm);
+}
+.find-paste textarea {
+  flex: 1;
+  min-height: 3.5rem;
+  resize: none;
+}
+.review-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  padding-top: var(--space-4);
+}
+.review-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+.review-actions {
+  display: flex;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+.review-add {
+  max-width: 20rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* ---------- narrow windows: stack, scroll the page, keep the live buttons in reach ---------- */
 @media (max-width: 900px) {
   .control {
@@ -1327,6 +1381,44 @@ dialog.import-dialog[open] {
   }
   .bg-tile {
     width: calc(50% - var(--space-3) / 2);
+  }
+  /* three tabs and Close on one line */
+  .dock-bar {
+    column-gap: var(--space-1);
+  }
+  .dock.open .dock-bar button {
+    padding-inline: var(--space-2);
+    font-size: var(--text-sm);
+  }
+  /* search on one line, so the paste box and Review stay in view */
+  .find {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(min-content, 1fr);
+    gap: var(--space-2);
+    height: auto;
+    min-height: 100%;
+  }
+  .find-search {
+    flex-direction: row;
+    min-height: auto;
+  }
+  .find-search input {
+    flex: 1;
+    min-width: 0;
+  }
+  .find-search button {
+    flex: none;
+    width: 8rem;
+    white-space: normal;
+    line-height: var(--leading-sm);
+    font-size: var(--text-sm);
+  }
+  .find-search p,
+  .dock.open:has(.find) .dock-hint {
+    display: none;
+  }
+  .review-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
   .slide-card .notes {
     min-height: 4rem; /* the hint wraps to two lines */

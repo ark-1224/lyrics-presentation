@@ -112,6 +112,21 @@ describe("live sync", () => {
     await main.until(() => main.display?.blank === false, "unblank");
   });
 
+  it("adds reviewed slides to the live song without changing what is on screen", async () => {
+    server = await startTestServer();
+    const song = await makePresentation("Song", [{ lyrics: "A" }, { lyrics: "B" }]);
+    const control = await connect("control");
+    const main = await connect("main");
+    control.send({ type: "show", presentationId: song.id, slideId: song.slideIds[1]! });
+    await main.until(() => main.display?.lyrics === "B", "main shows B");
+
+    await api("POST", `/api/presentations/${song.id}/slides/import`, { slides: [{ lyrics: "C", notes: "", section: "tag" }] });
+    await control.until(() => control.live?.live.slides.length === 3, "control sees three slides");
+    expect(control.live?.live.slideIndex).toBe(1);
+    expect(control.live?.live.nextLyrics).toBe("C");
+    expect(main.display?.lyrics).toBe("B");
+  });
+
   it("brings a late-joining or refreshed display up to date immediately", async () => {
     server = await startTestServer();
     const song = await makePresentation("Song", [{ lyrics: "A" }, { lyrics: "B" }]);

@@ -124,3 +124,53 @@ describe("POST /api/import (save)", () => {
     expect((await request(app).get("/api/presentations")).body).toEqual([]); // all-or-nothing: no half-made presentation
   });
 });
+
+describe("saving reviewed slides with sections", () => {
+  const reviewed = [
+    { lyrics: "Placeholder one", notes: "", section: "verse" },
+    { lyrics: "Placeholder two", notes: "", section: "custom:Refrain" },
+    { lyrics: "Placeholder three", notes: "", section: "" },
+  ];
+  const sectionsOf = (body: { slides: { section: string }[] }) => body.slides.map((s) => s.section);
+
+  it("keeps each section on a new song, and needs none", async () => {
+    const { app } = makeTestApp();
+    const made = await request(app).post("/api/import").send({ name: "New", slides: reviewed });
+    expect(made.status).toBe(201);
+    expect(sectionsOf((await request(app).get(`/api/presentations/${made.body.id}`)).body)).toEqual(["verse", "custom:Refrain", ""]);
+
+    const plain = await request(app).post("/api/import").send({ name: "Plain", slides: [{ lyrics: "a", notes: "" }] });
+    expect(sectionsOf((await request(app).get(`/api/presentations/${plain.body.id}`)).body)).toEqual([""]);
+  });
+
+  it("adds them to the end of a song", async () => {
+    const { app, repo } = makeTestApp();
+    const song = repo.createPresentation("Song");
+    repo.addSlide(song.id, "Already there");
+    const res = await request(app).post(`/api/presentations/${song.id}/slides/import`).send({ slides: reviewed });
+    expect(res.status).toBe(201);
+    expect(res.body.map((s: { position: number; section: string }) => [s.position, s.section])).toEqual([
+      [1, "verse"],
+      [2, "custom:Refrain"],
+      [3, ""],
+    ]);
+    expect((await request(app).get(`/api/presentations/${song.id}`)).body.slideCount).toBe(4);
+  });
+
+  it("saves nothing when one slide is bad, or the song is gone", async () => {
+    const { app, repo } = makeTestApp();
+    const song = repo.createPresentation("Song");
+    const bad = [
+      [],
+      [reviewed[0], { lyrics: "x", notes: "", section: "solo" }],
+      [reviewed[0], { lyrics: "x".repeat(10_001), notes: "" }],
+      [reviewed[0], { lyrics: "x" }],
+    ];
+    for (const slides of bad) {
+      expect((await request(app).post(`/api/presentations/${song.id}/slides/import`).send({ slides })).status).toBe(400);
+      expect((await request(app).post("/api/import").send({ name: "x", slides })).status).toBe(400);
+    }
+    expect((await request(app).post("/api/presentations/999/slides/import").send({ slides: reviewed })).status).toBe(404);
+    expect((await request(app).get("/api/presentations")).body).toMatchObject([{ slideCount: 0 }]);
+  });
+});

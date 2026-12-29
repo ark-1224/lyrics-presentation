@@ -295,8 +295,15 @@ export interface PptxPreview {
   slides: PptxPreviewSlide[];
 }
 
-/** What the review screen sends back to create the presentation. */
+/** A reviewed slide to be saved. PowerPoint import sends no section. */
+export interface ImportSlide {
+  lyrics: string;
+  notes: string;
+  section?: SlideSection;
+}
+
+/** What a review screen sends back to create the presentation. */
 export interface ImportRequest {
   name: string;
-  slides: { lyrics: string; notes: string }[];
+  slides: ImportSlide[];
 }

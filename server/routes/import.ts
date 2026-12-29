@@ -6,9 +6,7 @@ import type { ImportRequest, PptxPreview } from "../../shared/types.js";
 import type { Config } from "../config.js";
 import type { Repo } from "../repo.js";
 import { PptxError, parsePptx } from "../pptx/parser.js";
-import { MAX_NAME, MAX_TEXT, cleanName } from "./presentations.js";
-
-const MAX_IMPORT_SLIDES = 1000;
+import { MAX_NAME, cleanName, parseImportSlides } from "./presentations.js";
 
 class ImportUploadError extends Error {
   constructor(
@@ -107,14 +105,9 @@ export function importRoutes(repo: Repo, config: Config): Router {
     const body = req.body as Partial<ImportRequest> | undefined;
     const name = cleanName(body?.name);
     if (!name) return void res.status(400).json({ error: `Name is required (max ${MAX_NAME} characters)` });
-    const slides = body?.slides;
-    if (!Array.isArray(slides) || slides.length === 0) return void res.status(400).json({ error: "Choose at least one slide to import." });
-    if (slides.length > MAX_IMPORT_SLIDES) return void res.status(400).json({ error: `Too many slides (max ${MAX_IMPORT_SLIDES}).` });
-    const valid = slides.every(
-      (s) => typeof s?.lyrics === "string" && typeof s?.notes === "string" && s.lyrics.length <= MAX_TEXT && s.notes.length <= MAX_TEXT,
-    );
-    if (!valid) return void res.status(400).json({ error: `Each slide's lyrics and notes must be text of at most ${MAX_TEXT} characters.` });
-    res.status(201).json(repo.importPresentation(name, slides));
+    const parsed = parseImportSlides(body?.slides);
+    if ("error" in parsed) return void res.status(400).json({ error: parsed.error });
+    res.status(201).json(repo.importPresentation(name, parsed.slides));
   });
 
   return r;

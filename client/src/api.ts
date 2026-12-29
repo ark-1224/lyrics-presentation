@@ -1,5 +1,5 @@
 // Thin typed wrapper around the REST API. Mirrors server/repo.ts types.
-import type { CustomSection, ImportRequest, PptxPreview, PresentationSettings, SectionHotkeys, SectionId, SlideSection, Video } from "../../shared/types";
+import type { CustomSection, ImportRequest, ImportSlide, PptxPreview, PresentationSettings, SectionHotkeys, SectionId, SlideSection, Video } from "../../shared/types";
 
 export type { PresentationSettings, Video };
 
@@ -143,6 +143,9 @@ export const api = {
   importPresentation: (req: ImportRequest) => request<Presentation>("POST", "/api/import", req),
 
   addSlide: (presentationId: number) => request<Slide>("POST", `/api/presentations/${presentationId}/slides`, {}),
+  /** Add reviewed slides to the end of a song, all or nothing. */
+  addSlides: (presentationId: number, slides: ImportSlide[]) =>
+    request<Slide[]>("POST", `/api/presentations/${presentationId}/slides/import`, { slides }),
   renameSection: (presentationId: number, from: CustomSection, to: SectionId) =>
     request<Slide[]>("PATCH", `/api/presentations/${presentationId}/sections`, { from, to }),
   updateSlide: (id: number, patch: { lyrics?: string; notes?: string; section?: SlideSection }) => request<Slide>("PATCH", `/api/slides/${id}`, patch),

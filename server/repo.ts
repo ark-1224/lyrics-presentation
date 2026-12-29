@@ -1,5 +1,5 @@
 import { isCustomSection, isSectionId, mergeSettings, normalizeHotkeys, normalizeSettings } from "../shared/types.js";
-import type { CustomSection, PresentationSettings, SectionHotkeys, SectionId, SlideSection, Video } from "../shared/types.js";
+import type { CustomSection, ImportSlide, PresentationSettings, SectionHotkeys, SectionId, SlideSection, Video } from "../shared/types.js";
 import type { Db } from "./db.js";
 
 export interface Presentation {
@@ -242,11 +242,11 @@ export function createRepo(db: Db) {
     },
 
     /** Create a presentation with all its slides at once (all-or-nothing). */
-    importPresentation(name: string, slides: { lyrics: string; notes: string }[]): Presentation {
+    importPresentation(name: string, slides: ImportSlide[]): Presentation {
       return db.transaction(() => {
         const id = Number(db.prepare("INSERT INTO presentations (name) VALUES (?)").run(name).lastInsertRowid);
-        const insert = db.prepare("INSERT INTO slides (presentation_id, position, lyrics, notes) VALUES (?, ?, ?, ?)");
-        slides.forEach((s, i) => insert.run(id, i, s.lyrics, s.notes));
+        const insert = db.prepare("INSERT INTO slides (presentation_id, position, lyrics, notes, section) VALUES (?, ?, ?, ?, ?)");
+        slides.forEach((s, i) => insert.run(id, i, s.lyrics, s.notes, s.section ?? ""));
         return getPresentation(id)!;
       })();
     },
@@ -289,6 +289,20 @@ export function createRepo(db: Db) {
           .run(presentationId, next.n, lyrics, notes);
         touch.run(presentationId);
         return getSlide(Number(info.lastInsertRowid));
+      })();
+    },
+
+    /** Add several slides to the end of a song at once (all-or-nothing). Returns the new slides. */
+    addSlides(presentationId: number, slides: ImportSlide[]): Slide[] | undefined {
+      return db.transaction(() => {
+        if (!getPresentation(presentationId)) return undefined;
+        const { n } = db
+          .prepare("SELECT COALESCE(MAX(position) + 1, 0) AS n FROM slides WHERE presentation_id = ?")
+          .get(presentationId) as { n: number };
+        const insert = db.prepare("INSERT INTO slides (presentation_id, position, lyrics, notes, section) VALUES (?, ?, ?, ?, ?)");
+        const added = slides.map((s, i) => getSlide(Number(insert.run(presentationId, n + i, s.lyrics, s.notes, s.section ?? "").lastInsertRowid))!);
+        touch.run(presentationId);
+        return added;
       })();
     },
 
