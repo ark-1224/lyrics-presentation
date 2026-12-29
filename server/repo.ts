@@ -7,6 +7,8 @@ export interface Presentation {
   name: string;
   slideCount: number;
   updatedAt: string;
+  /** The Main background video, so the song list can show a picture of it. */
+  videoId: number | null;
 }
 
 export interface Slide {
@@ -51,6 +53,7 @@ interface PresentationRow {
   name: string;
   slide_count: number;
   updated_at: string;
+  settings: string;
 }
 interface SlideRow {
   id: number;
@@ -66,6 +69,7 @@ const toPresentation = (r: PresentationRow): Presentation => ({
   name: r.name,
   slideCount: r.slide_count,
   updatedAt: r.updated_at,
+  videoId: normalizeSettings(safeParse(r.settings)).main.videoId,
 });
 const toSlide = (r: SlideRow): Slide => ({
   id: r.id,
@@ -78,7 +82,7 @@ const toSlide = (r: SlideRow): Slide => ({
 });
 
 const PRESENTATION_SELECT = `
-  SELECT p.id, p.name, p.updated_at,
+  SELECT p.id, p.name, p.updated_at, p.settings,
          (SELECT COUNT(*) FROM slides s WHERE s.presentation_id = p.id) AS slide_count
   FROM presentations p`;
 

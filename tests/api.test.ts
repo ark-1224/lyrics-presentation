@@ -28,6 +28,14 @@ describe("presentations API", () => {
     expect((await request(app).get(`/api/presentations/${created.body.id}`)).status).toBe(404);
   });
 
+  it("lists each presentation's background video, for its thumbnail", async () => {
+    const created = await request(app).post("/api/presentations").send({ name: "Song" });
+    expect(created.body.videoId).toBeNull();
+    await request(app).put(`/api/presentations/${created.body.id}/settings`).send({ main: { videoId: 7 } });
+    const list = await request(app).get("/api/presentations");
+    expect(list.body[0].videoId).toBe(7);
+  });
+
   it("rejects empty or missing names", async () => {
     expect((await request(app).post("/api/presentations").send({ name: "   " })).status).toBe(400);
     expect((await request(app).post("/api/presentations").send({})).status).toBe(400);

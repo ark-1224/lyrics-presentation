@@ -145,11 +145,13 @@ function ReviewDialog({ preview, onCancel, onSave }: ReviewProps) {
   );
 }
 
-/** "Import PowerPoint…" button: pick a .pptx, review it, then it becomes a new presentation. */
-export function PptxImport({ onImported }: { onImported: (p: Presentation) => void | Promise<void> }) {
+/**
+ * PowerPoint import, shared by every "Import PowerPoint" button: `pick` asks for a .pptx,
+ * and `dialog` (render it once) holds the file input and the review screen.
+ */
+export function usePptxImport({ onImported, onError }: { onImported: (p: Presentation) => void | Promise<void>; onError: (message: string) => void }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   const [preview, setPreview] = useState<PptxPreview | null>(null);
 
   async function chosen(e: ChangeEvent<HTMLInputElement>) {
@@ -157,29 +159,21 @@ export function PptxImport({ onImported }: { onImported: (p: Presentation) => vo
     e.target.value = ""; // allow choosing the same file again later
     if (!file) return;
     const problem = checkPptxFile(file);
-    if (problem) return setError(problem);
-    setError("");
+    if (problem) return onError(problem);
+    onError("");
     setBusy(true);
     try {
       setPreview(await api.importPptx(file));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Import failed");
+      onError(err instanceof Error ? err.message : "Import failed");
     } finally {
       setBusy(false);
     }
   }
 
-  return (
-    <div className="pptx-import">
-      <button type="button" disabled={busy} onClick={() => fileInput.current?.click()}>
-        {busy ? "Reading file…" : "Import PowerPoint (.pptx)…"}
-      </button>
+  const dialog = (
+    <>
       <input ref={fileInput} type="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden onChange={chosen} />
-      {error && (
-        <p role="alert" className="error">
-          {error}
-        </p>
-      )}
       {preview && (
         <ReviewDialog
           preview={preview}
@@ -191,6 +185,8 @@ export function PptxImport({ onImported }: { onImported: (p: Presentation) => vo
           }}
         />
       )}
-    </div>
+    </>
   );
+
+  return { pick: () => fileInput.current?.click(), busy, dialog };
 }

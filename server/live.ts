@@ -116,7 +116,7 @@ export function createLive(repo: Repo) {
         if (!repo.getPresentation(cmd.presentationId)) return;
         const slides = repo.listSlides(cmd.presentationId);
         const target = slides.find((s) => s.id === cmd.slideId) ?? slides[0];
-        // `blank` is kept: if the operator blanked the screens, going live doesn't surprise them.
+        // `blank` is kept: if the operator blanked the Main display, going live doesn't surprise them.
         state = { ...state, presentationId: cmd.presentationId, slideId: target?.id ?? null, slideIndex: 0 };
         break;
       }

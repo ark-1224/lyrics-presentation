@@ -3,6 +3,7 @@ import { HOTKEY_DIGITS, SECTIONS, assignHotkey, isHotkeyDigit } from "../../shar
 import type { SectionHotkeys, SectionId } from "../../shared/types";
 import { SectionLabel } from "./SectionLabel";
 import { sectionLabel } from "./sections";
+import { SHORTCUT_HELP } from "./shortcuts";
 
 interface Props {
   hotkeys: SectionHotkeys;
@@ -42,7 +43,20 @@ export function HotkeysDialog({ hotkeys, customSections, error, onChange, onClos
   return (
     <dialog ref={ref} className="hotkeys" aria-labelledby="hotkeys-title" onClose={onClose}>
       <div className="dialog-body">
-        <h2 id="hotkeys-title">Section hotkeys</h2>
+        <h2 id="hotkeys-title">Hotkeys</h2>
+        <dl className="shortcuts" aria-label="Keyboard shortcuts">
+          {SHORTCUT_HELP.map((s) => (
+            <div key={s.keys}>
+              <dt>
+                {s.keys.split(/\s{2,}/).map((k) => (
+                  <kbd key={k}>{k}</kbd>
+                ))}
+              </dt>
+              <dd>{s.label}</dd>
+            </div>
+          ))}
+        </dl>
+        <h3>Section hotkeys</h3>
         <p>Press a number key while a song is live to jump to that section, the same as its Jump to button. Saved on the server, so it applies in every browser.</p>
       </div>
       <ul className="hotkeys-list">

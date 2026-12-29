@@ -27,7 +27,7 @@ One browser tab controls two independent display windows, so it runs on whatever
 
 ## Capabilities and Constraints
 
-- Features that must keep working: presentations and slides CRUD with autosave, drag reordering, section labels with custom names and rename-all, live controls (next, previous, blank, jump to slide, jump to section), keyboard shortcuts (arrows, Space, PgUp/PgDn, B, Esc), per-presentation styling for both displays, a shared video library, PowerPoint import with a review screen, optional password login, and light and dark themes that follow the operating system.
+- Features that must keep working: presentations and slides CRUD with autosave, drag reordering, section labels with custom names and rename-all, live controls (next, previous, blank, jump to slide, jump to section), keyboard shortcuts (arrows, Space, PgUp/PgDn, B, /, Esc), search for songs and slides, per-presentation styling for both displays, a shared video library, PowerPoint import with a review screen, optional password login, and light and dark themes that follow the operating system.
 - Display rendering (video crossfade, lyric fade, container-relative text size) is not part of the UI redesign.
 - Stack: Node 22, TypeScript, Express, React 19 with Vite, SQLite. No UI library; the styling is plain CSS.
 - Open decision, recorded not invented: no screen reader pass has been run yet.
