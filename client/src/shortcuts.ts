@@ -1,14 +1,15 @@
 import { isHotkeyDigit } from "../../shared/types";
-import type { HotkeyDigit } from "../../shared/types";
+import type { ClientCommand, HotkeyDigit } from "../../shared/types";
 
-export type ShortcutAction = "next" | "prev" | "blank";
+export type ShortcutAction = "next" | "prev" | "blank" | "search";
 
 /** The shortcut legend shown on the control panel. Kept next to the logic so they can't drift apart. */
 export const SHORTCUT_HELP: { keys: string; label: string }[] = [
   { keys: "→  ↓  Space  PgDn", label: "Next slide" },
   { keys: "←  ↑  PgUp", label: "Previous slide" },
-  { keys: "B", label: "Blank / show text" },
+  { keys: "B", label: "Blank main / show main" },
   { keys: "1–0", label: "Jump to a section (set under Hotkeys)" },
+  { keys: "/", label: "Search songs or slides" },
   { keys: "Esc", label: "Leave a text box to use shortcuts again" },
 ];
 
@@ -50,7 +51,17 @@ export function shortcutFor(e: KeyLike): ShortcutAction | null {
     case "b":
     case "B":
       return "blank";
+    case "/":
+      return "search";
     default:
       return null;
   }
+}
+
+/**
+ * The command a shortcut sends, or null if it must not send one. With nothing live there is
+ * nothing to move or blank, so a stray B cannot leave the next song starting blank.
+ */
+export function commandFor(action: ShortcutAction, isLive: boolean): ClientCommand | null {
+  return !isLive || action === "search" ? null : { type: action };
 }

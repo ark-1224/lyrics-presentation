@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { mergeSettings } from "../../shared/types";
 import { isCustomSection, sectionForDigit } from "../../shared/types";
 import type { CustomSection, DisplayState, HotkeyDigit, LiveInfo, Presence, SectionHotkeys, SectionId, SlideSection } from "../../shared/types";
@@ -10,16 +11,21 @@ import { Library } from "./Library";
 import { DisplayStatus, LivePanel } from "./LivePanel";
 import { Login } from "./Login";
 import { Logo } from "./Logo";
+import { NewSongDialog } from "./NewSongDialog";
+import { usePptxImport } from "./PptxImport";
 import { SlideEditor } from "./SlideEditor";
 import { sectionLabel } from "./sections";
-import { digitFor, isTypingTarget, shortcutFor } from "./shortcuts";
+import { commandFor, digitFor, isTypingTarget, shortcutFor } from "./shortcuts";
+import { SlidesTab } from "./SlidesTab";
 import { useSocket } from "./socket";
 import { StylePanel } from "./StylePanel";
 import { Tabs } from "./Tabs";
 import { VideoManager } from "./VideoManager";
 
-type Tab = "slides" | "style" | "videos";
+/** Style and Videos are temporary tabs here until the bottom dock replaces them. */
+type Tab = "songs" | "slides" | "style" | "videos";
 const TABS: { id: Tab; label: string }[] = [
+  { id: "songs", label: "Songs" },
   { id: "slides", label: "Slides" },
   { id: "style", label: "Style" },
   { id: "videos", label: "Videos" },
@@ -82,6 +88,12 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
   const [videos, setVideos] = useState<Video[]>([]);
   const [maxUploadMb, setMaxUploadMb] = useState(500);
   const [tab, setTab] = useState<Tab>("slides");
+  const [songQuery, setSongQuery] = useState("");
+  const [slideQuery, setSlideQuery] = useState("");
+  const [editing, setEditing] = useState(false);
+  /** In a song that isn't live, a click only selects a slide: Go live starts there. */
+  const [pickedSlideId, setPickedSlideId] = useState<number | null>(null);
+  const [naming, setNaming] = useState(false);
   const [error, setError] = useState("");
   // Number keys that jump to a section (saved on the server).
   const [hotkeys, setHotkeys] = useState<SectionHotkeys>({});
@@ -109,9 +121,11 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
   }, []);
 
   // The key handler below is set up once, so it reads the newest state through this ref.
-  const latest = useRef({ hotkeys, live, connected });
+  // songReady: the selected song has loaded, so its Slides tab (and search box) can be shown.
+  const songReady = loadedDetail !== null && loadedDetail.id === selectedId;
+  const latest = useRef({ hotkeys, live, connected, tab, songReady });
   useEffect(() => {
-    latest.current = { hotkeys, live, connected };
+    latest.current = { hotkeys, live, connected, tab, songReady };
   });
 
   const say = useCallback((message: string) => {
@@ -131,6 +145,18 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
       if (!song.slides.some((s) => s.section === section)) return say(`No slide in this song is labelled ${sectionLabel(section)}.`);
       send({ type: "section", section });
     };
+    /** "/": put the cursor in the search box of the songs or of the slides. */
+    const openSearch = () => {
+      // Always end in a text box: with nowhere to type, the letters would drive the screens.
+      const where = latest.current.tab === "songs" || !latest.current.songReady ? "songs" : "slides";
+      flushSync(() => {
+        setTab(where);
+        if (where === "slides") setEditing(false);
+      });
+      const input = document.querySelector<HTMLInputElement>(`[data-search="${where}"]`);
+      input?.focus();
+      input?.select();
+    };
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (e.key === "Escape" && isTypingTarget(target)) return void target?.blur(); // back to shortcut mode
@@ -144,7 +170,10 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
         return;
       }
       e.preventDefault();
-      send({ type: action });
+      if (action === "search") return openSearch();
+      const { live: song, connected: online } = latest.current;
+      const command = commandFor(action, online && song?.presentationId != null);
+      if (command) send(command);
     };
     // Space on a focused button would otherwise ALSO click that button when released.
     const onKeyUp = (e: KeyboardEvent) => {
@@ -211,16 +240,37 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
   const bumpCount = (id: number, delta: number) =>
     setPresentations((list) => list.map((p) => (p.id === id ? { ...p, slideCount: p.slideCount + delta } : p)));
 
-  // --- Library actions ---------------------------------------------------------------------
+  // --- Song actions ------------------------------------------------------------------------
+  /** Select a song and show its slides. Nothing on the screens changes. */
+  function openSong(id: number) {
+    if (id !== selectedId) {
+      setSlideQuery("");
+      setEditing(false);
+      setPickedSlideId(null);
+    }
+    setSelectedId(id);
+    setTab("slides");
+  }
   async function createPresentation(name: string) {
     try {
       const p = await api.createPresentation(name);
       await refreshList();
-      setSelectedId(p.id);
+      setSongQuery("");
+      openSong(p.id);
     } catch (err) {
       fail(err);
+    } finally {
+      setNaming(false);
     }
   }
+  const importer = usePptxImport({
+    onError: setError,
+    onImported: async (p) => {
+      await refreshList();
+      setSongQuery("");
+      openSong(p.id);
+    },
+  });
   async function renamePresentation(id: number, name: string) {
     try {
       await api.renamePresentation(id, name);
@@ -234,6 +284,8 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
     try {
       const copy = await api.duplicatePresentation(id);
       await refreshList();
+      setSongQuery("");
+      setEditing(false);
       setSelectedId(copy.id);
     } catch (err) {
       fail(err);
@@ -242,6 +294,10 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
   async function deletePresentation(id: number) {
     try {
       await api.deletePresentation(id);
+      if (id === selectedId) {
+        setSlideQuery("");
+        setEditing(false);
+      }
       await refreshList();
     } catch (err) {
       fail(err);
@@ -256,6 +312,7 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
       setSlides((s) => [...s, slide]);
       bumpCount(detail.id, 1);
       setFocus({ presentationId: detail.id, slideId: slide.id });
+      setEditing(true); // a new slide is empty: go straight to typing
     } catch (err) {
       fail(err);
     }
@@ -342,9 +399,13 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
     }
   }
 
-  // --- Going live and background video ----------------------------------------------------------
-  const showSlide = (slideId: number) => detail && send({ type: "show", presentationId: detail.id, slideId });
-  const goLive = () => detail && send({ type: "show", presentationId: detail.id });
+  // --- Going live ---------------------------------------------------------------------------------
+  // A click in the live song shows that slide. In any other song it only selects, so the screens
+  // cannot change by accident. ("goto" is refused by the server unless the song is the live one.)
+  const startSlideId = detail && (detail.slides.find((s) => s.id === pickedSlideId) ?? detail.slides[0])?.id;
+  const showSlide = (slideId: number) => send({ type: "goto", slideId });
+  const pickSlide = (slideId: number) => (isLive ? showSlide(slideId) : setPickedSlideId(slideId));
+  const goLive = () => detail && send({ type: "show", presentationId: detail.id, slideId: startSlideId ?? undefined });
 
   // --- Styling (debounced so dragging a slider doesn't send a request per pixel) -----------------
   const pendingStyle = useRef<{ id: number; patch: DeepPartialSettings } | null>(null);
@@ -375,6 +436,10 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
     const id = detail.id;
     if (pendingStyle.current && pendingStyle.current.id !== id) void flushStyle();
     pendingStyle.current = { id, patch: mergePatches(pendingStyle.current?.patch, patch) };
+    if (patch.main?.videoId !== undefined) {
+      const videoId = patch.main.videoId;
+      setPresentations((list) => list.map((p) => (p.id === id ? { ...p, videoId } : p))); // its thumbnail
+    }
     // Show the change immediately; the server uses the same rules (clamping etc.), so they agree.
     setDetail((d) => (d && d.id === id ? { ...d, settings: mergeSettings(d.settings, patch) } : d));
     clearTimeout(styleTimer.current);
@@ -413,6 +478,7 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
     try {
       await api.deleteVideo(id);
       // The server cleared this video from every presentation that used it; mirror that here.
+      setPresentations((list) => list.map((p) => (p.videoId === id ? { ...p, videoId: null } : p)));
       setDetail((d) =>
         d && d.settings.main.videoId === id ? { ...d, settings: { ...d.settings, main: { ...d.settings.main, videoId: null } } } : d,
       );
@@ -425,17 +491,44 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
   // Preview text: what is on screen if this presentation is live, else its first non-empty slide.
   const sampleText = (isLive ? display?.lyrics : detail?.slides.find((sl) => sl.lyrics.trim())?.lyrics) || FALLBACK_SAMPLE;
 
+  const noSong = (
+    <div className="editor">
+      {selectedId !== null ? (
+        <p className="muted">Loading…</p>
+      ) : presentations.length ? (
+        <EmptyState title="Select a song">Pick one in the Songs tab to see its slides.</EmptyState>
+      ) : (
+        <EmptyState
+          title="Create your first song"
+          action={
+            <button type="button" className="primary" onClick={() => setNaming(true)}>
+              New song
+            </button>
+          }
+        >
+          Add its slides, then press Go live. You can also import a PowerPoint.
+        </EmptyState>
+      )}
+    </div>
+  );
+
   return (
     <div className="control">
       <a className="skip-link" href="#main">
-        Skip to slides
+        Skip to songs and slides
       </a>
       <header className="topbar">
         <Logo className="topbar-logo" />
-        <div className="topbar-title">
-          <h1>Lyric Presenter</h1>
-          <span className="muted">Control panel</span>
-        </div>
+        <h1>Lyric Presenter</h1>
+        <button type="button" onClick={() => setNaming(true)}>
+          New song
+        </button>
+        <button type="button" onClick={importer.pick} disabled={importer.busy}>
+          {importer.busy ? "Reading file…" : "Import PowerPoint"}
+        </button>
+        <button type="button" title="Keyboard shortcuts and section hotkeys" onClick={() => setHotkeysOpen(true)}>
+          Hotkeys
+        </button>
         <DisplayStatus presence={presence} connected={connected} />
         {authRequired && (
           <button type="button" className="signout ghost" onClick={onSignOut}>
@@ -443,8 +536,6 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
           </button>
         )}
       </header>
-
-      <LivePanel live={live} display={display} connected={connected} send={send} hotkeys={hotkeys} notice={notice} onEditHotkeys={() => setHotkeysOpen(true)} />
 
       {hotkeysOpen && (
         <HotkeysDialog
@@ -458,6 +549,8 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
           }}
         />
       )}
+      {naming && <NewSongDialog onCreate={createPresentation} onCancel={() => setNaming(false)} />}
+      {importer.dialog}
 
       {error && (
         <div className="banner" role="alert">
@@ -468,26 +561,31 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
         </div>
       )}
 
-      <div className="layout">
-        <Library
-          presentations={presentations}
-          selectedId={selectedId}
-          livePresentationId={live?.presentationId ?? null}
-          onSelect={setSelectedId}
-          onCreate={createPresentation}
-          onImported={async (p) => {
-            await refreshList();
-            setSelectedId(p.id);
-            setTab("slides");
-          }}
-          onRename={renamePresentation}
-          onDuplicate={duplicatePresentation}
-          onDelete={deletePresentation}
-        />
+      <div className="panes">
         <main id="main" tabIndex={-1} className="workarea">
-          <Tabs label="Sections" tabs={TABS} value={tab} onChange={setTab} panelId="tab-panel" />
-          <div id="tab-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-            {tab === "videos" ? (
+          <div className="workarea-head">
+            <Tabs label="Songs and slides" tabs={TABS} value={tab} onChange={setTab} panelId="tab-panel" />
+            <span className="muted">
+              {presentations.length} song{presentations.length === 1 ? "" : "s"}
+            </span>
+          </div>
+          <div id="tab-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className={`tab-panel ${tab}`}>
+            {tab === "songs" ? (
+              <Library
+                songs={presentations}
+                selectedId={selectedId}
+                liveSongId={live?.presentationId ?? null}
+                query={songQuery}
+                onQuery={setSongQuery}
+                onOpen={openSong}
+                onNewSong={() => setNaming(true)}
+                onImport={importer.pick}
+                importing={importer.busy}
+                onRename={renamePresentation}
+                onDuplicate={duplicatePresentation}
+                onDelete={deletePresentation}
+              />
+            ) : tab === "videos" ? (
               <VideoManager
                 videos={videos}
                 maxUploadMb={maxUploadMb}
@@ -497,15 +595,7 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
                 onDelete={deleteVideo}
               />
             ) : !detail ? (
-              <section className="editor">
-                {selectedId !== null ? (
-                  <p className="muted">Loading…</p>
-                ) : presentations.length ? (
-                  <EmptyState title="Select a presentation">Pick one from the list to edit its slides.</EmptyState>
-                ) : (
-                  <EmptyState title="Create your first presentation">Name one in the list, or import a PowerPoint. Then add slides and press Go live.</EmptyState>
-                )}
-              </section>
+              noSong
             ) : tab === "style" ? (
               <StylePanel
                 settings={detail.settings}
@@ -515,25 +605,44 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
                 onManageVideos={() => setTab("videos")}
               />
             ) : (
-              <SlideEditor
+              <SlidesTab
                 key={detail.id}
                 name={detail.name}
                 slides={detail.slides}
-                focusSlideId={focusSlideId}
-                isLive={isLive}
+                songLive={isLive}
                 liveSlideId={isLive ? (live?.slideId ?? null) : null}
+                selectedSlideId={startSlideId ?? null}
+                connected={connected}
+                editing={editing}
+                onEditing={(next) => {
+                  setEditing(next);
+                  if (!next) setFocus(null);
+                }}
+                query={slideQuery}
+                onQuery={setSlideQuery}
+                onPick={pickSlide}
                 onGoLive={goLive}
-                onShow={showSlide}
-                onAdd={addSlide}
-                onSave={saveSlide}
-                onDelete={deleteSlide}
-                onReorder={reorderSlides}
-                onSetSection={setSlideSection}
-                onRenameSection={renameSection}
+                onAdd={() => void addSlide()}
+                editor={
+                  <SlideEditor
+                    slides={detail.slides}
+                    focusSlideId={focusSlideId}
+                    songLive={isLive}
+                    liveSlideId={isLive ? (live?.slideId ?? null) : null}
+                    onShow={showSlide}
+                    onAdd={addSlide}
+                    onSave={saveSlide}
+                    onDelete={deleteSlide}
+                    onReorder={reorderSlides}
+                    onSetSection={setSlideSection}
+                    onRenameSection={renameSection}
+                  />
+                }
               />
             )}
           </div>
         </main>
+        <LivePanel live={live} display={display} connected={connected} send={send} hotkeys={hotkeys} notice={notice} />
       </div>
     </div>
   );

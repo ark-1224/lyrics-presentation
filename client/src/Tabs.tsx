@@ -46,7 +46,12 @@ export function Tabs<T extends string>({ label, tabs, value, onChange, panelId }
           aria-selected={value === t.id}
           aria-controls={panelId}
           tabIndex={value === t.id ? 0 : -1}
-          onClick={() => onChange(t.id)}
+          onClick={(e) => {
+            onChange(t.id);
+            // After a mouse click the arrow keys and Space should go back to moving slides,
+            // not switch tabs. (detail is 0 for a keyboard "click", which keeps focus.)
+            if (e.detail > 0) e.currentTarget.blur();
+          }}
           onKeyDown={(e) => onKeyDown(e, i)}
         >
           {t.label}

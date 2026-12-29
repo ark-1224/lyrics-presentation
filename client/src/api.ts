@@ -8,6 +8,8 @@ export interface Presentation {
   name: string;
   slideCount: number;
   updatedAt: string;
+  /** The Main background video, or null for black. */
+  videoId: number | null;
 }
 
 export interface Slide {

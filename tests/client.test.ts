@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { checkPptxFile, checkVideoFile, formatBytes } from "../client/src/format";
 import { sectionButtons, sectionLabel } from "../client/src/sections";
 import { reconnectDelay } from "../client/src/socket";
-import { isTypingTarget, shortcutFor } from "../client/src/shortcuts";
-import { textStyle } from "../client/src/DisplayView";
+import { commandFor, digitFor, isTypingTarget, shortcutFor } from "../client/src/shortcuts";
+import { lyricsHidden, textStyle } from "../client/src/DisplayView";
 import { DEFAULT_SETTINGS } from "../shared/types";
 import type { SlideSection } from "../shared/types";
 
@@ -15,6 +15,22 @@ describe("keyboard shortcuts", () => {
     expect(shortcutFor({ key: "B" })).toBe("blank");
     expect(shortcutFor({ key: "x" })).toBeNull();
     expect(shortcutFor({ key: "Enter" })).toBeNull();
+  });
+
+  it("uses / for search, and never while typing in a box", () => {
+    expect(shortcutFor({ key: "/" })).toBe("search");
+    expect(shortcutFor({ key: "/", target: { tagName: "BUTTON" } })).toBe("search");
+    expect(shortcutFor({ key: "/", target: { tagName: "INPUT" } })).toBeNull();
+    expect(shortcutFor({ key: "/", ctrlKey: true })).toBeNull();
+    expect(digitFor({ key: "1", target: { tagName: "INPUT" } })).toBeNull();
+  });
+
+  it("sends nothing while nothing is live, so B cannot leave the next song blank", () => {
+    expect(commandFor("blank", false)).toBeNull();
+    expect(commandFor("next", false)).toBeNull();
+    expect(commandFor("blank", true)).toEqual({ type: "blank" });
+    expect(commandFor("prev", true)).toEqual({ type: "prev" });
+    expect(commandFor("search", true)).toBeNull(); // search stays in the control panel
   });
 
   it("stays out of the way while typing", () => {
@@ -47,6 +63,15 @@ describe("reconnect backoff", () => {
       expect(base(attempt)).toBeGreaterThanOrEqual(5000);
       expect(base(attempt)).toBeLessThan(5300);
     }
+  });
+});
+
+describe("Blank", () => {
+  it("hides the words on the Main display only", () => {
+    expect(lyricsHidden("main", true)).toBe(true);
+    expect(lyricsHidden("singers", true)).toBe(false);
+    expect(lyricsHidden("main", false)).toBe(false);
+    expect(lyricsHidden("singers", false)).toBe(false);
   });
 });
 

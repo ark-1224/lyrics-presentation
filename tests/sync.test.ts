@@ -104,6 +104,7 @@ describe("live sync", () => {
     await singers.until(() => singers.display?.lyrics === "A", "jump to A");
 
     control.send({ type: "blank" });
+    // Both windows are told; only the Main display hides its words (see lyricsHidden).
     await main.until(() => main.display?.blank === true, "main blank");
     await singers.until(() => singers.display?.blank === true, "singers blank");
     expect(main.display?.lyrics).toBe("A"); // text is still known, just hidden

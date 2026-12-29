@@ -14,9 +14,11 @@ One app, one process, one Docker image.
 
 ## What works now
 
-Open `/control` to create, rename, duplicate and delete presentations, and to add, edit,
-drag-reorder and delete slides (lyrics plus private notes). Edits autosave. Data lives in
-`DATA_DIR/app.db`.
+Open `/control`. The left side has two tabs: **Songs** (search, open, rename, duplicate and delete;
+a "song" is stored as a presentation) and **Slides** (the selected song as small cards, with search
+by any words and "Scroll to" buttons for each section). **Edit** turns the cards into forms to add,
+edit, drag-reorder and delete slides (lyrics plus private notes). Edits autosave. The right side
+always shows what is on the screens. Data lives in `DATA_DIR/app.db`.
 
 ## Running a service (live sync)
 
@@ -24,20 +26,23 @@ drag-reorder and delete slides (lyrics plus private notes). Edits autosave. Data
    browser windows, drag each onto its own TV (extended display) and click **Click to start** in
    each (that click is what lets the browser go fullscreen). The control panel shows a green
    light for each connected display.
-2. In the control panel pick a presentation and click **Go live**, or click **â–¶ Show** on any slide.
-   Once it is live, the **Jump to slide** list in the Live panel shows every slide with its first line:
-   click any one to go straight there, in any order (slide 1 to slide 5, then back to slide 2, and so on).
-   **Sections:** on the Slides tab, give a slide a section (Verse, Chorus, Bridge, plus Intro, Pre-chorus, Tag,
-   Outro) with the dropdown on its card, or pick **Custom name…** to type your own (for example Refrain).
+2. Open a song and press **Go live**. It starts on the slide you clicked, or on the first one.
+   In the live song, one click on a card puts that slide on screen. In any other song a click only
+   selects, so you can look through or edit the next song without touching the screens.
+   **Sections:** press **Edit** and give a slide a section (Verse, Chorus, Bridge, plus Intro, Pre-chorus,
+   Tag, Outro) with its dropdown, or pick **Custom name…** to type your own (for example Refrain).
    A custom name is set on that slide only; **Rename** changes it on every slide of the song that uses it.
-   The Live panel then shows one button per section used in the song:
-   press **Chorus** to jump to the next chorus after the current slide (pressing again goes to the one after,
-   then wraps around), **Bridge** for the bridge, and so on.
-   **Hotkeys:** click **Hotkeys** in the Live bar to give any section a number key (1 to 0). While a song is live,
-   pressing that key does the same as clicking the section's button. The keys are saved on the server, so every browser
-   shares them.
-3. Run the show with **Next / Previous / Blank**, or the keyboard: **â†’ â†“ Space** next, **â† â†‘**
-   previous, **B** blank. Shortcuts pause while you are typing in a text box (press **Esc** to leave it).
+   Under the preview there is one button per section used in the live song:
+   press **Chorus** to jump to the next chorus after the current slide (pressing again goes to the one
+   after, then wraps around), **Bridge** for the bridge, and so on.
+   **Hotkeys:** click **Hotkeys** in the top bar to give any section a number key (1 to 0). While a song
+   is live, pressing that key does the same as clicking the section's button. The keys are saved on the
+   server, so every browser shares them.
+3. Run the show with **Previous / Next / Blank main**, or the keyboard: **→ ↓ Space** next,
+   **← ↑** previous, **B** blank the Main display, **/** search. **Blank main** hides the words on the
+   Main display only: the video keeps playing and the Singers display keeps the lyrics. It stays on
+   until you press **Show main**. Shortcuts pause while you are typing in a text box (press **Esc** to
+   leave it). Display windows that were already open need a reload after an update.
 
 How it works: the server keeps the one true state (which presentation, which slide, blank on/off,
 styling) and pushes it to every window over a WebSocket at `/ws`. A display that refreshes or joins
@@ -46,7 +51,7 @@ reconnects by itself. Private notes are never sent to the display windows.
 
 ## Importing from PowerPoint
 
-Click **Import PowerPoint (.pptx)â€¦** under the presentation list and pick a file. You get a review
+Click **Import PowerPoint** in the top bar and pick a file. You get a review
 screen before anything is saved:
 
 - every slide becomes one lyric slide, in slideshow order; the slide's text is the lyrics and its
@@ -63,9 +68,8 @@ unreasonable size are refused.
 
 ## Styling and videos
 
-The control panel has three tabs next to the presentation list:
+Next to Songs and Slides, the left side has **Style** and **Videos**:
 
-- **Slides**: edit lyrics and private notes, drag to reorder, **â–¶ Show** to put a slide on screen.
 - **Style**: per presentation, separately for the Main and Singers displays: font, text size, text
   color, alignment, vertical position, and outline/shadow strength (to keep text readable over a
   bright video). Singers also has a background color (default black). Every change shows in a

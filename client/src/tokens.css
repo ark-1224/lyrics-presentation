@@ -40,7 +40,7 @@
   --warn: #8a5300;
   --warn-soft: #fff4dc;
 
-  /* Section hues: only ever a dot beside a text label */
+  /* Section hues: a dot beside a text label, or a soft tint behind one */
   --hue-1: #64748b;
   --hue-2: #3b82f6;
   --hue-3: #14b8a6;

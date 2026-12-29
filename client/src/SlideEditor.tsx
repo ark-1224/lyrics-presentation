@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
 import {
   DndContext,
   KeyboardSensor,
@@ -27,6 +26,8 @@ interface CardProps {
   autoFocus: boolean;
   /** True when this slide is the one on the displays right now. */
   isLive: boolean;
+  /** True when this song is on the displays. Only then can a slide be shown from here. */
+  songLive: boolean;
   onShow: (slideId: number) => void;
   onSetSection: (slideId: number, section: SlideSection) => void;
   /** How many slides in this song share this slide's section (renaming changes them all). */
@@ -40,7 +41,7 @@ interface CardProps {
  * One editable slide. Text is kept in local state so typing never waits on the server;
  * it is saved 0.8 s after the last keystroke, on blur, and when the card goes away.
  */
-function SlideCard({ slide, index, autoFocus, isLive, onShow, onSetSection, sectionCount, onRenameSection, onSave, onDelete }: CardProps) {
+function SlideCard({ slide, index, autoFocus, isLive, songLive, onShow, onSetSection, sectionCount, onRenameSection, onSave, onDelete }: CardProps) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: slide.id });
   const [lyrics, setLyrics] = useState(slide.lyrics);
   const [notes, setNotes] = useState(slide.notes);
@@ -87,6 +88,8 @@ function SlideCard({ slide, index, autoFocus, isLive, onShow, onSetSection, sect
       ref={setNodeRef}
       className={`slide-card${isDragging ? " dragging" : ""}${isLive ? " is-live" : ""}`}
       style={{ transform: CSS.Transform.toString(transform), transition }}
+      data-slide={slide.id}
+      data-section={slide.section}
     >
       <div className="slide-head">
         <button
@@ -116,10 +119,12 @@ function SlideCard({ slide, index, autoFocus, isLive, onShow, onSetSection, sect
           {status === "saved" && "Saved"}
           {status === "error" && "Not saved. Edit the text again to retry."}
         </span>
-        <button type="button" className="sm show-btn" onClick={() => onShow(slide.id)} disabled={isLive} title="Put this slide on the displays">
-          <Icon name="play" />
-          {isLive ? "Showing" : "Show"}
-        </button>
+        {songLive && (
+          <button type="button" className="sm show-btn" onClick={() => onShow(slide.id)} disabled={isLive} title="Put this slide on the displays">
+            <Icon name="play" />
+            {isLive ? "Showing" : "Show"}
+          </button>
+        )}
         <Menu
           label={`Actions for slide ${index + 1}`}
           items={[
@@ -155,26 +160,22 @@ function SlideCard({ slide, index, autoFocus, isLive, onShow, onSetSection, sect
 }
 
 interface Props {
-  name: string;
   slides: Slide[];
   focusSlideId: number | null;
-  /** Is this presentation the one on the displays, and which of its slides is showing? */
-  isLive: boolean;
+  /** Is this song the one on the displays, and which of its slides is showing? */
+  songLive: boolean;
   liveSlideId: number | null;
-  onGoLive: () => void;
   onShow: (slideId: number) => void;
   onSetSection: (slideId: number, section: SlideSection) => void;
   onRenameSection: (from: CustomSection, to: SectionId) => void;
-  /** Settings controls (background video picker) rendered under the heading. */
-  children?: ReactNode;
   onAdd: () => Promise<void>;
   onSave: (id: number, patch: { lyrics: string; notes: string }) => Promise<void>;
   onDelete: (id: number) => Promise<void>;
   onReorder: (slideIds: number[]) => Promise<void>;
 }
 
-/** Right column: the selected presentation's slides, with add / edit / drag-reorder / delete. */
-export function SlideEditor({ name, slides, focusSlideId, isLive, liveSlideId, onGoLive, onShow, onSetSection, onRenameSection, children, onAdd, onSave, onDelete, onReorder }: Props) {
+/** Edit mode: every slide of the song as a form, with add, drag-reorder and delete. */
+export function SlideEditor({ slides, focusSlideId, songLive, liveSlideId, onShow, onSetSection, onRenameSection, onAdd, onSave, onDelete, onReorder }: Props) {
   const [deleting, setDeleting] = useState<Slide | null>(null);
   const sensors = useSensors(
     // A small drag distance stops a normal click on the handle from starting a drag.
@@ -198,28 +199,7 @@ export function SlideEditor({ name, slides, focusSlideId, isLive, liveSlideId, o
   }
 
   return (
-    <section className="editor" aria-label={`Slides in ${name}`}>
-      <div className="editor-head">
-        <h2>{name}</h2>
-        <span className="muted">
-          {slides.length} slide{slides.length === 1 ? "" : "s"}
-        </span>
-        <div className="editor-actions">
-          {isLive ? (
-            <span className="badge">Live</span>
-          ) : (
-            <button type="button" className="primary" onClick={onGoLive} title="Show this presentation on the displays">
-              Go live
-            </button>
-          )}
-          <button type="button" onClick={() => void onAdd()}>
-            <Icon name="plus" />
-            Add slide
-          </button>
-        </div>
-      </div>
-      {children}
-
+    <div className="editor">
       {slides.length === 0 && (
         <EmptyState
           title="No slides yet"
@@ -243,7 +223,8 @@ export function SlideEditor({ name, slides, focusSlideId, isLive, liveSlideId, o
                 slide={slide}
                 index={i}
                 autoFocus={slide.id === focusSlideId}
-                isLive={isLive && slide.id === liveSlideId}
+                isLive={songLive && slide.id === liveSlideId}
+                songLive={songLive}
                 onShow={onShow}
                 onSetSection={onSetSection}
                 sectionCount={slides.filter((s) => s.section === slide.section).length}
@@ -276,6 +257,6 @@ export function SlideEditor({ name, slides, focusSlideId, isLive, liveSlideId, o
           }}
         />
       )}
-    </section>
+    </div>
   );
 }

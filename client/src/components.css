@@ -17,7 +17,7 @@
   stroke: none;
 }
 
-/* ---------- section hues (a dot beside a text label, never a border or text color) ---------- */
+/* ---------- section hues: a dot beside a text label, or a soft tint behind it (never text or a border) ---------- */
 .sec-intro { --sec: var(--hue-1); }
 .sec-verse { --sec: var(--hue-2); }
 .sec-pre-chorus { --sec: var(--hue-3); }

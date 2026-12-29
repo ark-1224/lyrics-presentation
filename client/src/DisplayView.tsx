@@ -131,6 +131,9 @@ function VideoBackground({ url }: { url: string | null }) {
   );
 }
 
+/** Blank hides the words on the Main display only. The singers keep reading, and the video keeps playing. */
+export const lyricsHidden = (kind: "main" | "singers", blank: boolean) => kind === "main" && blank;
+
 interface Props {
   kind: "main" | "singers";
   state: DisplayState;
@@ -150,7 +153,7 @@ export function DisplayView({ kind, state, preview = false, stillVideo = false }
       {kind === "main" && !preview && <VideoBackground url={state.videoUrl} />}
       {/* #t=0.1 makes the browser show a frame without playing the video */}
       {showStill && <video className="dv-video still" src={`${state.videoUrl}#t=0.1`} muted playsInline preload="metadata" />}
-      <div className="dv-text-wrap" style={{ opacity: state.blank ? 0 : 1 }}>
+      <div className="dv-text-wrap" style={{ opacity: lyricsHidden(kind, state.blank) ? 0 : 1 }}>
         <FadingText text={state.lyrics} style={style} />
       </div>
     </div>

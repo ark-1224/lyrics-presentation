@@ -10,7 +10,7 @@ Mode: Operate. Color strategy: Restrained (neutrals plus one accent). Light and 
 |---|---|
 | `client/src/tokens.css` | Every token, the base type, and the one skin for buttons and fields |
 | `client/src/components.css` | Icons, section labels, badges, menus, dialogs, empty states, banners, link buttons |
-| `client/src/app.css` | The control panel: header, the pinned Live bar, library, tabs, slide editor, Style, Videos, import, hotkeys |
+| `client/src/app.css` | The control panel: toolbar, Songs and Slides tabs, slide cards, live side, slide editor, Style, Videos, import, hotkeys |
 | `client/src/home.css` | The home page, the login screen, the loading note |
 | `client/src/display.css` | The display pages and the small previews (always a black screen with white text) |
 
@@ -33,9 +33,9 @@ Nothing outside `tokens.css` defines a color, size or duration literal, apart fr
 | `--accent-soft`, `--accent-line` | `#ebeffe`, `#bcc8f7` | `#1c2547`, `#34437f` | Selected and live backgrounds and edges |
 | `--danger`, `--danger-ink` | `#c0271d`, `#ffffff` | `#ff7b72`, `#230807` | Delete and errors only |
 | `--success`, `--warn` | `#167a45`, `#8a5300` | `#5fd39a`, `#f2bd5c` | Connected, and the "Blank is on" state |
-| `--hue-1` to `--hue-13` | | | Section hues. Only ever an 8 px dot beside a text label |
+| `--hue-1` to `--hue-13` | | | Section hues: a dot beside a text label, or a soft tint (18% over `--surface`) behind one |
 
-Rules: red means delete or error and nothing else. "Live" is the accent. A section hue never colors text or a border.
+Rules: red means delete or error and nothing else. "Live" is the accent. A section hue never colors text or a border. A tint always carries the section name in `--ink` (4.5:1 or better in both themes).
 
 ### Type
 
@@ -65,15 +65,18 @@ Weights 400, 500, 600. Sentence case everywhere; no tracked uppercase labels.
 - **Button** (`button`, `a.btn`): secondary by default. `.primary` is the one main action on a screen (Next in the Live bar, Go live when nothing is live, Open control panel on the home page). `.ghost` for quiet actions, `.danger` for the confirm button of a delete, `.danger-text` for a destructive menu item, `.sm`, `.lg`, `.icon`, `.link`. States: hover, active, focus-visible, disabled (never an opacity change).
 - **Field** (`input`, `select`, `textarea`): one skin, border at `--line-strong`. `:where()` keeps its specificity low so a component can size it.
 - **Menu** (`Menu.tsx`): a "more actions" button on the native popover API. A pointer opens it and leaves focus on the button; Enter, Space and the arrow keys move into it. Esc closes and returns focus.
-- **Tabs** (`Tabs.tsx`): underline tabs with one tab stop; Left, Right, Home and End move and select.
+- **Tabs** (`Tabs.tsx`): underline tabs with one tab stop; Left, Right, Home and End move and select. A mouse click does not keep focus, so the arrow keys go on moving slides.
 - **Section label** (`SectionLabel.tsx`): hue dot plus text. **Badge**: Live, On screen, On main display, Empty.
 - **Dialog**: the native `<dialog>` opened with `showModal()`; the safe choice has focus in confirmations.
 - **Empty state** (`EmptyState.tsx`): says what the area is for and holds the next action.
-- **Live bar** (`LivePanel.tsx`): pinned with `position: sticky`; Previous, Next, Blank, the section buttons (with their number keys), Hotkeys, and a panel with the previews, slide list, notes and shortcut legend.
+- **Live side** (`LivePanel.tsx`): the right half. An accent header says what is live ("Live on screen" or "Live, main blank"), then the Main preview, Singers preview, next slide, private notes, Previous / Next / Blank main, and the section buttons with their number keys.
+- **Slide cards** (`SlideGrid.tsx`): 74 px cards with 6 px gaps (the one place off the spacing scale): number and section on a tinted bar, then two lines. The slide on screen has a 3 px accent outline and an "On screen" badge.
+- **Song list** (`Library.tsx`): search, then rows with a still of the background video, name, slide count, Live badge and menu.
 
 ## Patterns
 
-- One primary action per screen. Everything else is secondary or ghost.
+- One primary action per area: Next on the live side, Go live on a song that isn't live. Everything else is secondary or ghost.
+- On a laptop the page never scrolls; lists and grids scroll inside their own area. Below 900 px the areas stack and the live buttons pin to the bottom.
 - Repeated row actions go in a menu, not in a row of small buttons.
 - Surfaces are flat and separated by space and hairlines. A card never sits inside a card.
 - Anything that changes the live screens takes a deliberate action; destructive actions say what is lost.
