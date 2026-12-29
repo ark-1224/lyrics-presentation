@@ -1,10 +1,11 @@
 import { Router } from "express";
 import { isCustomSection, isSectionId } from "../../shared/types.js";
-import type { SlideSection } from "../../shared/types.js";
+import type { ImportSlide, SlideSection } from "../../shared/types.js";
 import type { Repo } from "../repo.js";
 
 export const MAX_NAME = 200;
 export const MAX_TEXT = 10_000; // lyrics or notes per slide
+const MAX_IMPORT_SLIDES = 1000;
 
 function parseId(raw: unknown): number | undefined {
   const n = Number(raw);
@@ -21,6 +22,18 @@ export function cleanName(raw: unknown): string | undefined {
 function optionalText(raw: unknown): string | undefined | null {
   if (raw === undefined) return undefined;
   return typeof raw === "string" && raw.length <= MAX_TEXT ? raw : null;
+}
+
+/** Check a list of reviewed slides before any of them is saved. */
+export function parseImportSlides(raw: unknown): { slides: ImportSlide[] } | { error: string } {
+  if (!Array.isArray(raw) || raw.length === 0) return { error: "Choose at least one slide to import." };
+  if (raw.length > MAX_IMPORT_SLIDES) return { error: `Too many slides (max ${MAX_IMPORT_SLIDES}).` };
+  const slides = raw as Partial<ImportSlide>[];
+  if (!slides.every((s) => typeof s?.lyrics === "string" && typeof s.notes === "string" && s.lyrics.length <= MAX_TEXT && s.notes.length <= MAX_TEXT)) {
+    return { error: `Each slide's lyrics and notes must be text of at most ${MAX_TEXT} characters.` };
+  }
+  if (!slides.every((s) => s.section === undefined || s.section === "" || isSectionId(s.section))) return { error: "Unknown section." };
+  return { slides: slides as ImportSlide[] };
 }
 
 /**
@@ -93,6 +106,17 @@ export function presentationRoutes(repo: Repo, onChange: () => void): Router {
   });
 
   // Reorder: body is the complete list of slide ids in the new order.
+  // Add a whole reviewed set to the end of a song, all or nothing.
+  r.post("/presentations/:id/slides/import", (req, res) => {
+    const id = parseId(req.params.id);
+    const parsed = parseImportSlides(req.body?.slides);
+    if ("error" in parsed) return void res.status(400).json({ error: parsed.error });
+    const slides = id && repo.addSlides(id, parsed.slides);
+    if (!slides) return void res.status(404).json({ error: "Presentation not found" });
+    onChange();
+    res.status(201).json(slides);
+  });
+
   r.put("/presentations/:id/slides/order", (req, res) => {
     const id = parseId(req.params.id);
     const ids: unknown = req.body?.slideIds;

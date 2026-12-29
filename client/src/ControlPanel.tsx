@@ -17,6 +17,7 @@ import { Logo } from "./Logo";
 import { NewSongDialog } from "./NewSongDialog";
 import { usageCount } from "./order";
 import { usePptxImport } from "./PptxImport";
+import { useFindLyrics } from "./FindLyrics";
 import { SlideEditor } from "./SlideEditor";
 import { sectionLabel } from "./sections";
 import { commandFor, digitFor, isTypingTarget, loadSingleKeys, saveSingleKeys, shortcutFor } from "./shortcuts";
@@ -283,6 +284,27 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
       openSong(p.id);
     },
   });
+  const finder = useFindLyrics({
+    target: detail ? { id: detail.id, name: detail.name } : null,
+    onCreated: async (p) => {
+      setDock(null);
+      await refreshList();
+      setSongQuery("");
+      openSong(p.id);
+    },
+    onAdded: (id, added) => {
+      setDock(null);
+      setDetail((d) => (d && d.id === id ? { ...d, slides: [...d.slides, ...added] } : d));
+      bumpCount(id, added.length);
+      setSlideQuery("");
+      setTab("slides");
+    },
+  });
+  /** Open Find lyrics with the cursor in its search box, so typing can't reach the screens. */
+  function openFind() {
+    flushSync(() => setDock("find"));
+    document.querySelector<HTMLInputElement>('[data-search="lyrics"]')?.focus();
+  }
   async function renamePresentation(id: number, name: string) {
     try {
       await api.renamePresentation(id, name);
@@ -572,6 +594,9 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
         <button type="button" className="tool" onClick={importer.pick} disabled={importer.busy}>
           {importer.busy ? "Reading file…" : "Import PowerPoint"}
         </button>
+        <button type="button" className="tool" onClick={openFind}>
+          Find lyrics
+        </button>
         <button type="button" className="tool" title="Keyboard shortcuts and section hotkeys" onClick={() => setHotkeysOpen(true)}>
           Hotkeys
         </button>
@@ -604,7 +629,7 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
               },
             },
             { label: "Hotkeys", onSelect: () => setHotkeysOpen(true) },
-            ...DOCK_TABS.map((t) => ({ label: t.label, onSelect: () => setDock(t.id) })),
+            ...DOCK_TABS.map((t) => ({ label: t.label, onSelect: () => (t.id === "find" ? openFind() : setDock(t.id)) })),
             ...(authRequired ? [{ label: "Sign out", onSelect: onSignOut }] : []),
           ]}
         />
@@ -629,6 +654,7 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
       )}
       {naming && <NewSongDialog onCreate={createPresentation} onCancel={() => setNaming(false)} />}
       {importer.dialog}
+      {finder.dialog}
 
       {error && (
         <div className="banner" role="alert">
@@ -722,11 +748,19 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
       {uploader.input}
       <Dock
         open={dock}
-        onOpen={setDock}
-        hint={detail ? `Applies to the selected song: ${detail.name}${isLive ? " (on screen now, so changes show at once)" : ""}` : "Pick a song to change its background and text style"}
+        onOpen={(t) => (t === "find" ? openFind() : setDock(t))}
+        hint={
+          dock === "find"
+            ? "Nothing changes on screen until you show a slide"
+            : detail
+              ? `Applies to the selected song: ${detail.name}${isLive ? " (on screen now, so changes show at once)" : ""}`
+              : "Pick a song to change its background and text style"
+        }
         status={uploader.status}
       >
-        {dock === "backgrounds" ? (
+        {dock === "find" ? (
+          finder.panel
+        ) : dock === "backgrounds" ? (
           <VideoManager
             videos={videos}
             maxUploadMb={maxUploadMb}

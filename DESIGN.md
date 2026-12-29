@@ -10,7 +10,7 @@ Mode: Operate. Color strategy: Restrained (neutrals plus one accent). Light and 
 |---|---|
 | `client/src/tokens.css` | Every token, the base type, and the one skin for buttons and fields |
 | `client/src/components.css` | Icons, section labels, badges, menus, dialogs, empty states, banners, link buttons |
-| `client/src/app.css` | The control panel: toolbar, Songs and Slides tabs, slide cards, live side, edit list, bottom dock, import, hotkeys, phone layout |
+| `client/src/app.css` | The control panel: toolbar, Songs and Slides tabs, slide cards, live side, edit list, bottom dock, find lyrics, import, hotkeys, phone layout |
 | `client/src/home.css` | The home page, the login screen, the loading note |
 | `client/src/display.css` | The display pages and the small previews (always a black screen with white text) |
 
@@ -72,7 +72,8 @@ Weights 400, 500, 600. Sentence case everywhere; no tracked uppercase labels.
 - **Live side** (`LivePanel.tsx`): the right half. An accent header says what is live ("Live on screen" or "Live, main blank"), then the Main preview, Singers preview, next slide, private notes, Previous / Next / Blank main, and the section buttons with their number keys.
 - **Slide cards** (`SlideGrid.tsx`): 74 px cards with 6 px gaps (the one place off the spacing scale): number and section on a tinted bar, then two lines. The slide on screen has a 3 px accent outline and an "On screen" badge.
 - **Edit list** (`SlideEditor.tsx`): one card per slide with a section-tinted header (drag handle, number, section, save status, Show, up, down, Delete) over lyrics and private notes.
-- **Bottom dock** (`Dock.tsx`): a bar along the bottom, closed by default, opening Backgrounds (`VideoManager.tsx`) or Text style (`StylePanel.tsx`). A slider, list, color or tick box last used with the mouse gives the arrow keys and Space back to the slides.
+- **Bottom dock** (`Dock.tsx`): a bar along the bottom, closed by default, opening Backgrounds (`VideoManager.tsx`), Text style (`StylePanel.tsx`) or Find lyrics (`FindLyrics.tsx`). A slider, list, color or tick box last used with the mouse gives the arrow keys and Space back to the slides.
+- **Find lyrics** (`FindLyrics.tsx`): a search box that opens the web in a new tab, beside a paste box. **Review slides** opens a dialog of two-column slide cards (number, section, Split, Merge with next, text); Esc leaves a text box before it closes the dialog. The splitting and merging rules are in `lyricsReview.ts`.
 - **Song list** (`Library.tsx`): search, then rows with a still of the background video, name, slide count, Live badge and menu.
 
 ## Patterns

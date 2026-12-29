@@ -1,10 +1,11 @@
 import type { PointerEvent, ReactNode } from "react";
 
-export type DockTab = "backgrounds" | "style";
+export type DockTab = "backgrounds" | "style" | "find";
 
 export const DOCK_TABS: { id: DockTab; label: string }[] = [
   { id: "backgrounds", label: "Backgrounds" },
   { id: "style", label: "Text style" },
+  { id: "find", label: "Find lyrics" },
 ];
 
 interface Props {
@@ -28,10 +29,10 @@ function markPointer(e: PointerEvent<HTMLDivElement>) {
   if (control instanceof HTMLElement && control.matches(ADJUSTABLE)) control.dataset.pointer = "";
 }
 
-/** The strip along the bottom: backgrounds and text style, closed until asked for. */
+/** The strip along the bottom: backgrounds, text style and find lyrics, closed until asked for. */
 export function Dock({ open, onOpen, hint, status, children }: Props) {
   return (
-    <section className={`dock${open ? " open" : ""}`} aria-label="Backgrounds and text style">
+    <section className={`dock${open ? " open" : ""}`} aria-label="Backgrounds, text style and find lyrics">
       <div className="dock-bar">
         {DOCK_TABS.map((t) => (
           <button

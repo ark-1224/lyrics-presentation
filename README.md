@@ -20,8 +20,8 @@ by any words and "Scroll to" buttons for each section). **Edit** turns the cards
 use the up and down buttons to reorder, pick the section, edit lyrics and private notes, or delete.
 Edits autosave and each slide says **Saving…**, **Saved** or **Not saved**; text that could not be
 saved is kept in the page until it is (there is a **Try again** button, and closing the page warns you).
-The right side always shows what is on the screens. The strip along the bottom opens **Backgrounds**
-and **Text style**. Data lives in `DATA_DIR/app.db`.
+The right side always shows what is on the screens. The strip along the bottom opens **Backgrounds**,
+**Text style** and **Find lyrics**. Data lives in `DATA_DIR/app.db`.
 
 On a phone the screen keeps the live preview, the section buttons, Songs and Slides, and pins
 **Previous / Next / Blank main** to the bottom. Everything else is under **More**. The Singers preview,
@@ -74,9 +74,26 @@ Not supported: old binary `.ppt` files and password-protected files (the message
 re-save as `.pptx` in PowerPoint). Files over 50 MB, over 500 slides, or that expand to an
 unreasonable size are refused.
 
+## Find lyrics
+
+**Find lyrics** is in the top bar, the bottom strip and, on a phone, under **More**.
+
+- **Search the web (new tab)** opens a DuckDuckGo search for the song in a new tab. The app itself does
+  not fetch lyrics from anywhere and needs no key.
+- Paste the lyrics into the box, leaving a blank line between slides, and click **Review slides**. A
+  line that only names a section (`Chorus`, `Verse 2:`, `[Bridge]`) sets that slide's section and is
+  left off the screen.
+- In the review you can **Split** a slide at the cursor, **Merge with next**, edit the text and set each
+  section. A slide you empty is not saved. Then **Create new song**, or add the slides to the end of
+  the selected song. Nothing on the screens changes until you show a slide.
+
+What was pasted stays in the box until it is saved or the page is reloaded. Projecting most songs needs
+a licence; the app does not add copyright lines, so type the notice and your licence number on a slide
+if your licence asks for them.
+
 ## Backgrounds and text style
 
-Two panels open from the bar at the bottom of the control panel. Both apply to the selected song, and
+Two more panels open from the bar at the bottom of the control panel. Both apply to the selected song, and
 if that song is on screen the change shows at once.
 
 - **Text style**: separately for the Main and Singers displays: font, text size, text color,
