@@ -16,6 +16,9 @@ interface Props {
   /** Names both the "more" button and the menu, e.g. "Actions for Amazing Grace". */
   label: string;
   items: MenuItem[];
+  /** Words on the button, instead of the "more" icon. */
+  text?: string;
+  className?: string;
 }
 
 /**
@@ -23,7 +26,7 @@ interface Props {
  * from the browser; arrow keys, Home and End are handled here. A pointer click opens the menu
  * and leaves focus on the button; Enter, Space or the arrow keys move focus into it.
  */
-export function Menu({ label, items }: Props) {
+export function Menu({ label, items, text, className = "" }: Props) {
   const anchor = `--menu-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const trigger = useRef<HTMLButtonElement>(null);
   const popover = useRef<HTMLDivElement>(null);
@@ -87,7 +90,7 @@ export function Menu({ label, items }: Props) {
       <button
         ref={trigger}
         type="button"
-        className="ghost icon menu-trigger"
+        className={`menu-trigger${text ? "" : " ghost icon"} ${className}`}
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -96,7 +99,7 @@ export function Menu({ label, items }: Props) {
         onClick={toggle}
         onKeyDown={onTriggerKey}
       >
-        <Icon name="more" />
+        {text ?? <Icon name="more" />}
       </button>
       <div ref={popover} popover="auto" className="menu" role="menu" aria-label={label} data-own-keys style={{ positionAnchor: anchor } as CSSProperties} onKeyDown={onMenuKey}>
         {items.map((item) => (

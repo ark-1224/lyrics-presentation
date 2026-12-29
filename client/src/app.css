@@ -17,8 +17,8 @@
   flex: none;
   align-items: center;
   gap: var(--space-2);
-  min-height: 3.5rem;
-  padding: var(--space-2) var(--space-4);
+  min-height: 3rem;
+  padding: var(--space-1) var(--space-4);
   border-bottom: 1px solid var(--line);
   background: var(--surface);
 }
@@ -46,7 +46,10 @@
   grid-template-rows: minmax(0, 1fr);
   gap: var(--space-3);
   min-height: 0;
-  padding: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+}
+.phone-only {
+  display: none;
 }
 @media (max-width: 1300px) {
   .panes {
@@ -95,6 +98,14 @@
   flex-direction: column;
   gap: var(--space-2);
   min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+.live-view {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
   min-height: 0;
   overflow-y: auto;
 }
@@ -168,7 +179,7 @@
 }
 .singers-preview {
   flex: none;
-  width: 9.25rem;
+  width: 8.75rem;
   margin: 0;
 }
 .singers-preview .screen {
@@ -229,6 +240,9 @@
   align-items: center;
   gap: var(--space-2);
   min-height: 2rem;
+  max-height: 4.75rem; /* two rows; more scroll */
+  overflow-y: auto;
+  padding: 2px; /* room for the ring round the current section */
 }
 .section-chip {
   min-height: 2rem;
@@ -286,6 +300,9 @@ button.tinted[aria-disabled="true"] {
 }
 .shortcuts dd {
   margin: 0;
+}
+.shortcuts > div.off {
+  color: var(--ink-3);
 }
 
 .preview-box {
@@ -659,35 +676,41 @@ dialog.hotkeys[open] {
 .slide-card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4) var(--space-4);
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--surface);
 }
 .slide-card.is-live {
   border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
+  box-shadow: 0 0 0 3px var(--accent);
 }
 .slide-card.dragging {
   position: relative;
   z-index: 2;
   box-shadow: var(--shadow-2);
 }
+/* the header carries the section's tint, like the cards in the overview */
 .slide-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border-radius: calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px) 0 0;
+  background: color-mix(in srgb, var(--sec, var(--ink-3)) 18%, var(--surface));
+}
+.slide-head button {
+  flex: none;
 }
 .slide-head .handle {
   cursor: grab;
   touch-action: none;
-  color: var(--ink-3);
+  color: var(--ink-2);
 }
 .slide-number {
   min-width: 1.25rem;
-  color: var(--ink-2);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -695,27 +718,30 @@ dialog.hotkeys[open] {
   flex: 1;
 }
 .save-status {
-  color: var(--ink-3);
+  min-width: 4.5rem; /* room kept for "Not saved", so the header never re-wraps while typing */
+  color: var(--ink-2);
   font-size: var(--text-sm);
-}
-.save-status.saved {
-  color: var(--success);
+  text-align: right;
 }
 .save-status.error {
   color: var(--danger);
+  font-weight: 600;
+}
+.slide-card textarea {
+  width: auto;
+  margin: 0 var(--space-3);
+  resize: vertical;
 }
 .slide-card .lyrics {
   min-height: 5rem;
   font-size: var(--text-md);
   line-height: var(--leading-md);
-  resize: vertical;
 }
 .slide-card .notes {
-  min-height: 3.5rem;
+  min-height: var(--control-h);
   background: var(--surface-2);
   font-size: var(--text-base);
   line-height: var(--leading-base);
-  resize: vertical;
 }
 .add-bottom {
   width: 100%;
@@ -756,23 +782,11 @@ dialog.hotkeys[open] {
   font-size: var(--text-sm);
 }
 
-/* ---------- panels: Style and Videos share this shell ---------- */
+/* ---------- the edit list ---------- */
 .editor {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-}
-.editor-head {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
-.editor-head h2 {
-  font-size: var(--text-lg);
-  line-height: var(--leading-lg);
-  letter-spacing: -0.01em;
-  overflow-wrap: anywhere;
 }
 
 /* ---------- fields ---------- */
@@ -824,132 +838,194 @@ dialog.hotkeys[open] {
   font-weight: 600;
 }
 
-/* ---------- style panel ---------- */
-.style-section {
+/* ---------- the bottom dock ---------- */
+.dock {
   display: flex;
+  flex: none;
   flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-4) var(--space-5) var(--space-5);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+  min-height: 0;
+  border-top: 1px solid var(--line);
   background: var(--surface);
 }
-.style-head {
+.dock.open {
+  height: min(15.5rem, 36vh);
+}
+.dock-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+}
+.dock-bar button {
+  flex: none;
+  min-height: var(--control-h-sm);
+}
+.dock-tab {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink-2);
+}
+.dock-tab[aria-expanded="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+.dock-hint {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-sm);
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dock-panel {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-2) var(--space-3);
+}
+.dock-panel[hidden] {
+  display: none;
+}
+.upload-status {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: var(--text-sm);
+}
+.upload-status .error {
+  margin: 0;
+}
+.upload-status progress {
+  width: 8rem;
+  height: 0.5rem;
+}
+
+/* backgrounds */
+.bg-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
   gap: var(--space-3);
 }
-.style-head h3 {
-  font-size: var(--text-md);
-  line-height: var(--leading-md);
+.bg-tile {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: center;
+  gap: var(--space-1);
+  width: 10rem;
 }
-.style-body {
+.bg-tile .bg-pick {
+  width: 100%;
+  min-height: 0;
+  padding: 2px;
+}
+.bg-tile .bg-pick[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.bg-thumb {
+  display: block;
+  width: 100%;
+  height: 4rem;
+  border-radius: var(--radius-sm);
+  background: var(--screen);
+  object-fit: cover;
+}
+.bg-tile .bg-preview {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  width: var(--control-h-sm);
+  min-height: var(--control-h-sm);
+  padding: 0;
+}
+.bg-name {
+  width: 100%; /* the badges go underneath, so the name keeps the whole width */
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* badges sit on the picture, so a tile in use is no taller than the rest */
+.bg-badges {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  pointer-events: none;
+}
+.bg-badges .badge:not(.solid) {
+  background: var(--surface);
+  color: var(--ink);
+}
+.bg-tile .rename {
+  width: 100%;
+  min-height: var(--control-h-sm);
+}
+.bg-meta {
+  width: 100%;
+  font-size: var(--text-xs);
+}
+.bg-actions {
+  display: flex;
+  gap: var(--space-1);
+}
+.bg-tile .bg-upload {
+  flex-direction: column;
+  width: 100%;
+  height: calc(4rem + 6px);
+  border-style: dashed;
+}
+
+/* text style: which display, the controls, then what it looks like */
+.style-panel {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) 15rem;
   gap: var(--space-5);
   align-items: start;
 }
-/* the left panel is narrow, whatever the window size */
-@container (max-width: 700px) {
-  .style-body {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .style-preview {
-    order: -1;
-    max-width: 24rem;
-  }
-}
-.style-fields,
-.style-controls {
+.style-target {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  align-items: flex-start;
+  gap: var(--space-2);
 }
-.field-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-.field-group h4 {
-  margin: 0;
-  color: var(--ink-3);
-  font-size: var(--text-sm);
-  font-weight: 600;
+.style-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: var(--space-2) var(--space-4);
+  align-items: end;
 }
 .style-preview {
   position: sticky;
   top: 0;
-}
-@container (max-width: 700px) {
-  .style-preview {
-    position: static;
-  }
-}
-.style-preview figure {
   margin: 0;
 }
 .style-preview figcaption {
   margin-top: var(--space-1);
   color: var(--ink-3);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
+}
+@media (max-width: 900px) {
+  .style-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .style-preview {
+    position: static;
+    max-width: 20rem;
+  }
 }
 
-/* ---------- videos ---------- */
-.video-manager .hint {
-  margin-top: calc(var(--space-2) * -1);
-}
-.upload-progress {
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--accent-line);
-  border-radius: var(--radius-md);
-  background: var(--accent-soft);
-}
-.upload-line {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-2);
-}
-.upload-progress progress {
-  width: 100%;
-  height: 0.5rem;
-}
-.video-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-.video-list li {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-}
-.video-info {
-  display: flex;
-  flex: 1 1 14rem;
-  flex-direction: column;
-  min-width: 0;
-}
-.video-name {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-.row-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-}
 dialog.preview-dialog {
   width: min(52rem, calc(100vw - 2rem));
   padding: var(--space-3);
@@ -1064,16 +1140,6 @@ dialog.import-dialog[open] {
   margin-right: auto;
 }
 
-.field-with-link {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
-}
-.field-with-link .field {
-  align-self: stretch;
-}
-
 /* ---------- narrow windows: stack, scroll the page, keep the live buttons in reach ---------- */
 @media (max-width: 900px) {
   .control {
@@ -1134,5 +1200,174 @@ dialog.import-dialog[open] {
   .songs-bar input,
   .slides-title {
     flex-basis: 100%;
+  }
+}
+
+/* a short laptop screen with the dock open: smaller previews, so the live buttons stay put */
+@media (min-width: 901px) and (max-height: 800px) {
+  .control.dock-open .main-preview {
+    min-height: 6rem;
+  }
+  .control.dock-open .live-side-row {
+    height: 4.5rem;
+  }
+  .control.dock-open .singers-preview {
+    width: 5rem;
+  }
+}
+
+/* ---------- phone: one screen, the live buttons pinned at the bottom ---------- */
+@media (max-width: 600px) {
+  .control {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    padding-bottom: 4.5rem;
+  }
+  .topbar {
+    padding: var(--space-1) var(--space-3);
+  }
+  .topbar .tool {
+    display: none;
+  }
+  .phone-only {
+    display: inline-flex;
+    margin-left: auto;
+  }
+  .panes {
+    flex: 1;
+    min-height: 0;
+    gap: var(--space-2);
+    padding: var(--space-2);
+  }
+  .live {
+    flex: none;
+  }
+  .live-view {
+    flex: none;
+    overflow: visible;
+  }
+  .live-head {
+    min-height: 0;
+    padding: var(--space-1) var(--space-3);
+  }
+  .main-preview {
+    height: min(52vw, 21vh);
+    container-type: size;
+  }
+  .main-preview .screen {
+    width: min(100cqw, 177.78cqh);
+  }
+  .control.editing .main-preview {
+    height: 14vh;
+  }
+  .live-side-row,
+  .section-jump > .muted {
+    display: none;
+  }
+  .section-jump {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .section-chip {
+    flex: none;
+  }
+  .workarea {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
+  .workarea-head > .muted,
+  .songs-bar button,
+  .slides-title .kicker,
+  .scroll-to {
+    display: none;
+  }
+  .workarea-head .tabs,
+  .workarea-head .tabs button {
+    flex: 1;
+  }
+  .slide-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .control input,
+  .control select,
+  .control textarea {
+    font-size: 1rem; /* smaller text makes iOS zoom in on focus */
+  }
+
+  /* the dock is opened from "More", and takes the songs' place */
+  .dock:not(.open):not(:has(.upload-status)) {
+    display: none;
+  }
+  .dock:not(.open) .dock-tab,
+  .dock:not(.open) .dock-hint {
+    display: none;
+  }
+  .dock-bar {
+    flex-wrap: wrap;
+  }
+  .dock-hint {
+    order: 1;
+    flex-basis: 100%;
+    text-align: left;
+    white-space: normal;
+  }
+  .control.dock-open .panes {
+    flex: none;
+  }
+  .control.dock-open .workarea {
+    display: none;
+  }
+  .dock.open {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
+  .bg-tile {
+    width: calc(50% - var(--space-3) / 2);
+  }
+  .slide-card .notes {
+    min-height: 4rem; /* the hint wraps to two lines */
+  }
+  /* both displays on one line */
+  .display-status {
+    gap: var(--space-1);
+  }
+  .display-status .status-chip {
+    height: 1.5rem;
+    gap: var(--space-1);
+    padding: 0 var(--space-2);
+    font-size: var(--text-xs);
+  }
+  /* the song's name shares a line with its buttons when there is room */
+  .slides-title {
+    flex: 1 1 6rem;
+  }
+  .slides-title h2 {
+    font-size: var(--text-base);
+  }
+  /* out of the middle, so it covers less of the list */
+  .go-current {
+    right: var(--space-2);
+    left: auto;
+    translate: none;
+    min-height: var(--control-h-sm);
+    font-size: var(--text-sm);
+  }
+}
+/* small phones: the previews give up more, so the list keeps a few rows */
+@media (max-width: 600px) and (max-height: 700px) {
+  .main-preview {
+    height: 16vh;
+  }
+  .control.editing .main-preview {
+    height: 10vh;
+  }
+  .workarea-head .tabs button,
+  .slides-head button,
+  .slides-head input {
+    min-height: var(--control-h-sm);
   }
 }

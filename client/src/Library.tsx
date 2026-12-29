@@ -11,6 +11,8 @@ interface Props {
   selectedId: number | null;
   /** The song currently on the displays (gets a Live badge). */
   liveSongId: number | null;
+  /** Is the "/" shortcut on? */
+  slashKey: boolean;
   query: string;
   onQuery: (query: string) => void;
   /** Open a song in the Slides tab. */
@@ -24,7 +26,7 @@ interface Props {
 }
 
 /** The Songs tab: search, open a song, and rename, duplicate or delete from each row's menu. */
-export function Library({ songs, selectedId, liveSongId, query, onQuery, onOpen, onNewSong, onImport, importing, onRename, onDuplicate, onDelete }: Props) {
+export function Library({ songs, selectedId, liveSongId, slashKey, query, onQuery, onOpen, onNewSong, onImport, importing, onRename, onDuplicate, onDelete }: Props) {
   const [renamingId, setRenamingId] = useState<number | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [deleting, setDeleting] = useState<Presentation | null>(null);
@@ -60,7 +62,7 @@ export function Library({ songs, selectedId, liveSongId, query, onQuery, onOpen,
             e.preventDefault();
             if (found[0]) onOpen(found[0].id);
           }}
-          placeholder="Search songs (press /)"
+          placeholder={`Search songs${slashKey ? " (press /)" : ""}`}
           aria-label="Search songs"
         />
         <button type="button" onClick={onNewSong}>

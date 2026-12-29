@@ -16,9 +16,16 @@ One app, one process, one Docker image.
 
 Open `/control`. The left side has two tabs: **Songs** (search, open, rename, duplicate and delete;
 a "song" is stored as a presentation) and **Slides** (the selected song as small cards, with search
-by any words and "Scroll to" buttons for each section). **Edit** turns the cards into forms to add,
-edit, drag-reorder and delete slides (lyrics plus private notes). Edits autosave. The right side
-always shows what is on the screens. Data lives in `DATA_DIR/app.db`.
+by any words and "Scroll to" buttons for each section). **Edit** turns the cards into a list: drag or
+use the up and down buttons to reorder, pick the section, edit lyrics and private notes, or delete.
+Edits autosave and each slide says **Saving…**, **Saved** or **Not saved**; text that could not be
+saved is kept in the page until it is (there is a **Try again** button, and closing the page warns you).
+The right side always shows what is on the screens. The strip along the bottom opens **Backgrounds**
+and **Text style**. Data lives in `DATA_DIR/app.db`.
+
+On a phone the screen keeps the live preview, the section buttons, Songs and Slides, and pins
+**Previous / Next / Blank main** to the bottom. Everything else is under **More**. The Singers preview,
+next slide and private notes are left out there.
 
 ## Running a service (live sync)
 
@@ -42,7 +49,8 @@ always shows what is on the screens. Data lives in `DATA_DIR/app.db`.
    **← ↑** previous, **B** blank the Main display, **/** search. **Blank main** hides the words on the
    Main display only: the video keeps playing and the Singers display keeps the lyrics. It stays on
    until you press **Show main**. Shortcuts pause while you are typing in a text box (press **Esc** to
-   leave it). Display windows that were already open need a reload after an update.
+   leave it). **B**, **/** and the number keys can be switched off under **Hotkeys** (remembered in
+   that browser). Display windows that were already open need a reload after an update.
 
 How it works: the server keeps the one true state (which presentation, which slide, blank on/off,
 styling) and pushes it to every window over a WebSocket at `/ws`. A display that refreshes or joins
@@ -66,20 +74,21 @@ Not supported: old binary `.ppt` files and password-protected files (the message
 re-save as `.pptx` in PowerPoint). Files over 50 MB, over 500 slides, or that expand to an
 unreasonable size are refused.
 
-## Styling and videos
+## Backgrounds and text style
 
-Next to Songs and Slides, the left side has **Style** and **Videos**:
+Two panels open from the bar at the bottom of the control panel. Both apply to the selected song, and
+if that song is on screen the change shows at once.
 
-- **Style**: per presentation, separately for the Main and Singers displays: font, text size, text
-  color, alignment, vertical position, and outline/shadow strength (to keep text readable over a
-  bright video). Singers also has a background color (default black). Every change shows in a
-  preview right away and reaches the live displays a moment later; there is no Save button.
-  Text size is a percentage of the screen height, so it looks the same at 1080p and 4K.
-  The Main preview shows the chosen video's first frame (paused) so you can judge readability.
-- **Videos**: the shared library of background videos. Upload (mp4 or webm, up to `MAX_VIDEO_MB`,
-  with a progress bar and Cancel), preview, rename, and delete. Deleting asks first and warns if
-  presentations use the video or it is on the Main display right now; those presentations then go
-  back to no video. Files are stored in `DATA_DIR/videos` and checked on upload (type and contents).
+- **Text style**: separately for the Main and Singers displays: font, text size, text color,
+  alignment, vertical position, bold, and outline/shadow strength (to keep text readable over a
+  bright video). Singers also has a background color (default black). Every change shows in a preview
+  right away and reaches the live displays a moment later; there is no Save button. Text size is a
+  percentage of the screen height, so it looks the same at 1080p and 4K.
+- **Backgrounds**: the shared library of background videos. Click a tile to use it for the song, or
+  **None (black)**. Upload (mp4 or webm, up to `MAX_VIDEO_MB`, with a progress bar and Cancel that stay
+  in view if you close the panel), preview, rename, and delete. Deleting asks first and warns if songs
+  use the video or it is on the Main display right now; those songs then go back to no video. Files
+  are stored in `DATA_DIR/videos` and checked on upload (type and contents).
 
 ## Design
 

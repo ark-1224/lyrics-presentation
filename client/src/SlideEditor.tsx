@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   DndContext,
   KeyboardSensor,
@@ -13,16 +13,21 @@ import { CSS } from "@dnd-kit/utilities";
 import type { CustomSection, SectionId, SlideSection } from "../../shared/types";
 import type { Slide } from "./api";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { failDraft, getDraft, isForgotten, keepDraft, settleDraft } from "./drafts";
 import { EmptyState } from "./EmptyState";
 import { Icon } from "./Icon";
-import { Menu } from "./Menu";
+import { moveBy } from "./order";
 import { SectionPicker } from "./SectionPicker";
+import { sectionClass } from "./sections";
 
 type SaveStatus = "idle" | "saving" | "saved" | "error";
 
 interface CardProps {
   slide: Slide;
   index: number;
+  /** How many slides the song has, so the last one can't be moved further down. */
+  total: number;
+  onMove: (index: number, delta: -1 | 1) => void;
   autoFocus: boolean;
   /** True when this slide is the one on the displays right now. */
   isLive: boolean;
@@ -40,13 +45,13 @@ interface CardProps {
 /**
  * One editable slide. Text is kept in local state so typing never waits on the server;
  * it is saved 0.8 s after the last keystroke, on blur, and when the card goes away.
+ * Until the server has it, it is also kept as a draft (see drafts.ts).
  */
-function SlideCard({ slide, index, autoFocus, isLive, songLive, onShow, onSetSection, sectionCount, onRenameSection, onSave, onDelete }: CardProps) {
+function SlideCard({ slide, index, total, autoFocus, isLive, songLive, onShow, onMove, onSetSection, sectionCount, onRenameSection, onSave, onDelete }: CardProps) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: slide.id });
-  const [lyrics, setLyrics] = useState(slide.lyrics);
-  const [notes, setNotes] = useState(slide.notes);
-  const [showNotes, setShowNotes] = useState(slide.notes.length > 0);
-  const [status, setStatus] = useState<SaveStatus>("idle");
+  const [lyrics, setLyrics] = useState(() => getDraft(slide.id)?.lyrics ?? slide.lyrics);
+  const [notes, setNotes] = useState(() => getDraft(slide.id)?.notes ?? slide.notes);
+  const [status, setStatus] = useState<SaveStatus>(() => (getDraft(slide.id)?.failed ? "error" : "idle"));
 
   const saved = useRef({ lyrics: slide.lyrics, notes: slide.notes });
   // Refs mirror the newest text/flush so blur and unmount handlers never see stale values.
@@ -55,24 +60,44 @@ function SlideCard({ slide, index, autoFocus, isLive, songLive, onShow, onSetSec
     latest.current = { lyrics, notes };
   });
 
+  /** Keep the draft in step with the boxes; true if the server still needs this text. */
+  const track = useCallback(
+    (text: { lyrics: string; notes: string }) => {
+      if (isForgotten(slide.id)) return false; // deleted: its card must not send a last save
+      const unsaved = text.lyrics !== saved.current.lyrics || text.notes !== saved.current.notes;
+      if (unsaved) keepDraft(slide.id, text);
+      else if (getDraft(slide.id)) {
+        keepDraft(slide.id, text); // typed back to what is saved: nothing left to keep
+        settleDraft(slide.id, text);
+      }
+      return unsaved;
+    },
+    [slide.id],
+  );
+
   const flush = useCallback(async () => {
-    const { lyrics: l, notes: n } = latest.current;
-    if (l === saved.current.lyrics && n === saved.current.notes) return;
-    setStatus("saving");
-    try {
-      await onSave(slide.id, { lyrics: l, notes: n });
-      saved.current = { lyrics: l, notes: n };
+    // Loops so that text typed while a save was on its way is sent too.
+    for (let text = { ...latest.current }; track(text); text = { ...latest.current }) {
+      setStatus("saving");
+      try {
+        await onSave(slide.id, text);
+      } catch {
+        failDraft(slide.id, text);
+        setStatus("error");
+        return;
+      }
+      saved.current = text;
+      settleDraft(slide.id, text);
       setStatus("saved");
-    } catch {
-      setStatus("error");
     }
-  }, [onSave, slide.id]);
+  }, [onSave, slide.id, track]);
 
   // Debounced autosave.
   useEffect(() => {
+    track({ lyrics, notes });
     const t = setTimeout(() => void flush(), 800);
     return () => clearTimeout(t);
-  }, [lyrics, notes, flush]);
+  }, [lyrics, notes, flush, track]);
 
   // Don't lose pending edits when the card unmounts (e.g. switching presentation).
   const flushRef = useRef(flush);
@@ -86,7 +111,7 @@ function SlideCard({ slide, index, autoFocus, isLive, songLive, onShow, onSetSec
   return (
     <li
       ref={setNodeRef}
-      className={`slide-card${isDragging ? " dragging" : ""}${isLive ? " is-live" : ""}`}
+      className={`slide-card ${sectionClass(slide.section)}${isDragging ? " dragging" : ""}${isLive ? " is-live" : ""}`}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       data-slide={slide.id}
       data-section={slide.section}
@@ -112,27 +137,29 @@ function SlideCard({ slide, index, autoFocus, isLive, songLive, onShow, onSetSec
           onSet={(section) => onSetSection(slide.id, section)}
           onRename={onRenameSection}
         />
-        {isLive && <span className="badge">On screen</span>}
         <span className="slide-head-spacer" />
-        <span className={`save-status ${status}`} aria-live="polite">
+        <span className={`save-status ${status}`} aria-live="polite" title={status === "error" ? "Edit the text again to retry." : undefined}>
           {status === "saving" && "Saving…"}
           {status === "saved" && "Saved"}
-          {status === "error" && "Not saved. Edit the text again to retry."}
+          {status === "error" && "Not saved"}
         </span>
-        {songLive && (
-          <button type="button" className="sm show-btn" onClick={() => onShow(slide.id)} disabled={isLive} title="Put this slide on the displays">
+        {isLive && <span className="badge solid">On screen</span>}
+        {songLive && !isLive && (
+          <button type="button" className="sm show-btn" onClick={() => onShow(slide.id)} title="Put this slide on the displays" aria-label={`Show slide ${index + 1}`}>
             <Icon name="play" />
-            {isLive ? "Showing" : "Show"}
+            Show
           </button>
         )}
-        <Menu
-          label={`Actions for slide ${index + 1}`}
-          items={[
-            { label: showNotes ? "Hide notes" : notes ? "Show notes" : "Add notes", icon: "note", onSelect: () => setShowNotes((v) => !v) },
-            // Pass the current (possibly unsaved) text so the parent can skip confirming empty slides.
-            { label: "Delete slide", icon: "trash", danger: true, onSelect: () => onDelete({ ...slide, lyrics, notes }) },
-          ]}
-        />
+        <button type="button" className="sm icon" aria-label={`Move slide ${index + 1} up`} aria-disabled={index === 0} onClick={() => onMove(index, -1)}>
+          ↑
+        </button>
+        <button type="button" className="sm icon" aria-label={`Move slide ${index + 1} down`} aria-disabled={index === total - 1} onClick={() => onMove(index, 1)}>
+          ↓
+        </button>
+        {/* Pass the current (possibly unsaved) text so the parent can skip confirming empty slides. */}
+        <button type="button" className="sm danger-text" aria-label={`Delete slide ${index + 1}`} onClick={() => onDelete({ ...slide, lyrics, notes })}>
+          Delete
+        </button>
       </div>
       <textarea
         className="lyrics"
@@ -144,17 +171,15 @@ function SlideCard({ slide, index, autoFocus, isLive, songLive, onShow, onSetSec
         onChange={(e) => setLyrics(e.target.value)}
         onBlur={() => void flush()}
       />
-      {showNotes && (
-        <textarea
-          className="notes"
-          value={notes}
-          rows={2}
-          placeholder="Private notes (only shown here on the control panel, never on the displays)"
-          aria-label={`Private notes for slide ${index + 1}`}
-          onChange={(e) => setNotes(e.target.value)}
-          onBlur={() => void flush()}
-        />
-      )}
+      <textarea
+        className="notes"
+        value={notes}
+        rows={notes.includes("\n") ? 3 : 1}
+        placeholder="Private notes (never shown on the displays)"
+        aria-label={`Private notes for slide ${index + 1}`}
+        onChange={(e) => setNotes(e.target.value)}
+        onBlur={() => void flush()}
+      />
     </li>
   );
 }
@@ -177,6 +202,14 @@ interface Props {
 /** Edit mode: every slide of the song as a form, with add, drag-reorder and delete. */
 export function SlideEditor({ slides, focusSlideId, songLive, liveSlideId, onShow, onSetSection, onRenameSection, onAdd, onSave, onDelete, onReorder }: Props) {
   const [deleting, setDeleting] = useState<Slide | null>(null);
+  const list = useRef<HTMLOListElement>(null);
+  /** The slide just moved with a button, to be kept in view. */
+  const moved = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (moved.current === null) return;
+    list.current?.querySelector(`[data-slide="${moved.current}"]`)?.scrollIntoView({ block: "nearest" });
+    moved.current = null;
+  }, [slides]);
   const sensors = useSensors(
     // A small drag distance stops a normal click on the handle from starting a drag.
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -191,6 +224,17 @@ export function SlideEditor({ slides, focusSlideId, songLive, liveSlideId, onSho
     const to = ids.indexOf(Number(over.id));
     if (from < 0 || to < 0) return;
     void onReorder(arrayMove(ids, from, to));
+  }
+
+  function move(index: number, delta: -1 | 1) {
+    const next = moveBy(
+      slides.map((s) => s.id),
+      index,
+      delta,
+    );
+    if (!next) return;
+    moved.current = slides[index]!.id;
+    void onReorder(next);
   }
 
   function requestDelete(slide: Slide) {
@@ -216,12 +260,14 @@ export function SlideEditor({ slides, focusSlideId, songLive, liveSlideId, onSho
 
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
         <SortableContext items={slides.map((s) => s.id)} strategy={verticalListSortingStrategy}>
-          <ol className="slides">
+          <ol className="slides" ref={list}>
             {slides.map((slide, i) => (
               <SlideCard
                 key={slide.id}
                 slide={slide}
                 index={i}
+                total={slides.length}
+                onMove={move}
                 autoFocus={slide.id === focusSlideId}
                 isLive={songLive && slide.id === liveSlideId}
                 songLive={songLive}

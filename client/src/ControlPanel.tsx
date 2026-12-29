@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { mergeSettings } from "../../shared/types";
 import { isCustomSection, sectionForDigit } from "../../shared/types";
@@ -8,27 +8,30 @@ import type { DeepPartialSettings, Presentation, PresentationDetail, SessionInfo
 import { EmptyState } from "./EmptyState";
 import { HotkeysDialog } from "./HotkeysDialog";
 import { Library } from "./Library";
+import { Dock, DOCK_TABS } from "./Dock";
+import type { DockTab } from "./Dock";
 import { DisplayStatus, LivePanel } from "./LivePanel";
+import { Menu } from "./Menu";
 import { Login } from "./Login";
 import { Logo } from "./Logo";
 import { NewSongDialog } from "./NewSongDialog";
+import { usageCount } from "./order";
 import { usePptxImport } from "./PptxImport";
 import { SlideEditor } from "./SlideEditor";
 import { sectionLabel } from "./sections";
-import { commandFor, digitFor, isTypingTarget, shortcutFor } from "./shortcuts";
+import { commandFor, digitFor, isTypingTarget, loadSingleKeys, saveSingleKeys, shortcutFor } from "./shortcuts";
+import { failedKey, forgetDraft, hasDrafts, retryDrafts, subscribeDrafts } from "./drafts";
 import { SlidesTab } from "./SlidesTab";
 import { useSocket } from "./socket";
 import { StylePanel } from "./StylePanel";
+import type { StyleTarget } from "./StylePanel";
 import { Tabs } from "./Tabs";
-import { VideoManager } from "./VideoManager";
+import { useVideoUpload, VideoManager } from "./VideoManager";
 
-/** Style and Videos are temporary tabs here until the bottom dock replaces them. */
-type Tab = "songs" | "slides" | "style" | "videos";
+type Tab = "songs" | "slides";
 const TABS: { id: Tab; label: string }[] = [
   { id: "songs", label: "Songs" },
   { id: "slides", label: "Slides" },
-  { id: "style", label: "Style" },
-  { id: "videos", label: "Videos" },
 ];
 
 const FALLBACK_SAMPLE = "Amazing grace, how sweet the sound\nThat saved a wretch like me";
@@ -88,6 +91,8 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
   const [videos, setVideos] = useState<Video[]>([]);
   const [maxUploadMb, setMaxUploadMb] = useState(500);
   const [tab, setTab] = useState<Tab>("slides");
+  const [dock, setDock] = useState<DockTab | null>(null);
+  const [styleTarget, setStyleTarget] = useState<StyleTarget>("main");
   const [songQuery, setSongQuery] = useState("");
   const [slideQuery, setSlideQuery] = useState("");
   const [editing, setEditing] = useState(false);
@@ -99,6 +104,7 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
   const [hotkeys, setHotkeys] = useState<SectionHotkeys>({});
   const [hotkeysOpen, setHotkeysOpen] = useState(false);
   const [hotkeyError, setHotkeyError] = useState("");
+  const [singleKeys, setSingleKeys] = useState(loadSingleKeys);
   // A short message in the Live bar, e.g. when a hotkey has nothing to jump to.
   const [notice, setNotice] = useState("");
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -123,9 +129,9 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
   // The key handler below is set up once, so it reads the newest state through this ref.
   // songReady: the selected song has loaded, so its Slides tab (and search box) can be shown.
   const songReady = loadedDetail !== null && loadedDetail.id === selectedId;
-  const latest = useRef({ hotkeys, live, connected, tab, songReady });
+  const latest = useRef({ hotkeys, live, connected, tab, songReady, singleKeys });
   useEffect(() => {
-    latest.current = { hotkeys, live, connected, tab, songReady };
+    latest.current = { hotkeys, live, connected, tab, songReady, singleKeys };
   });
 
   const say = useCallback((message: string) => {
@@ -163,13 +169,19 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
       if (document.querySelector("dialog[open], .menu:popover-open")) return; // a dialog or menu is open
       if (target?.closest?.("[data-own-keys]")) return; // menus and tabs use the arrow keys themselves
       if (target?.closest?.("[aria-roledescription='sortable']")) return; // keyboard drag-and-drop uses Space/arrows
-      const action = shortcutFor({ key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, repeat: e.repeat, target });
+      // A dock slider, list, colour or tick box last used with the mouse gives the keys back to the slides.
+      const pointed = target?.dataset?.pointer !== undefined;
+      const press = { key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, repeat: e.repeat, target: pointed ? null : target };
+      const action = shortcutFor(press, latest.current.singleKeys);
       if (!action) {
-        const digit = digitFor({ key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, repeat: e.repeat, target });
-        if (digit) onDigit(digit, e);
+        const digit = digitFor(press, latest.current.singleKeys);
+        if (!digit) return;
+        if (pointed) target?.blur();
+        onDigit(digit, e);
         return;
       }
       e.preventDefault();
+      if (pointed) target?.blur();
       if (action === "search") return openSearch();
       const { live: song, connected: online } = latest.current;
       const command = commandFor(action, online && song?.presentationId != null);
@@ -332,10 +344,33 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
     [fail],
   );
 
+  // Text that couldn't be saved (see drafts.ts): say so wherever the operator is, and warn
+  // before the page is closed with words the server doesn't have.
+  const failed = useSyncExternalStore(subscribeDrafts, failedKey);
+  const failedIds = failed ? failed.split(",").map(Number) : [];
+  // The edit cards already say "Not saved", so the banner is only needed for slides not on show there.
+  const cardsSayIt = tab === "slides" && editing && failedIds.every((id) => detail?.slides.some((s) => s.id === id));
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => hasDrafts() && e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, []);
+  const retrySave = () =>
+    retryDrafts(async (id, text) => {
+      try {
+        await saveSlide(id, text);
+      } catch (err) {
+        if (!(err instanceof ApiError && err.status === 404)) throw err;
+        forgetDraft(id); // the slide no longer exists
+      }
+      setError("");
+    });
+
   async function deleteSlide(id: number) {
     if (!detail) return;
     try {
       await api.deleteSlide(id);
+      forgetDraft(id);
       setSlides((s) => s.filter((x) => x.id !== id).map((x, i) => ({ ...x, position: i })));
       bumpCount(detail.id, -1);
     } catch (err) {
@@ -386,17 +421,27 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
     }
   }
 
+  const orderQueue = useRef<Promise<unknown>>(Promise.resolve());
+  const latestOrder = useRef(new Map<number, number>());
   async function reorderSlides(slideIds: number[]) {
     if (!detail) return;
-    const before = detail.slides;
-    // Optimistic: show the new order immediately, roll back if the server refuses.
-    setSlides((s) => slideIds.map((id, i) => ({ ...s.find((x) => x.id === id)!, position: i })));
-    try {
-      await api.reorderSlides(detail.id, slideIds);
-    } catch (err) {
-      setSlides(() => before);
-      fail(err);
-    }
+    const id = detail.id;
+    // Optimistic: show the new order immediately. Saves are queued, so quick clicks arrive in order.
+    // Each one carries the whole order, so only a failure of the newest matters: reload then.
+    const request = (latestOrder.current.get(id) ?? 0) + 1;
+    latestOrder.current.set(id, request);
+    setSlides((s) => slideIds.map((slideId, i) => ({ ...s.find((x) => x.id === slideId)!, position: i })));
+    orderQueue.current = orderQueue.current
+      .then(() => api.reorderSlides(id, slideIds))
+      .catch((err) => {
+        if (latestOrder.current.get(id) !== request) return;
+        fail(err);
+        return api
+          .getPresentation(id)
+          .then((d) => setDetail((cur) => (cur && cur.id === d.id ? d : cur)))
+          .catch(() => {});
+      });
+    await orderQueue.current;
   }
 
   // --- Going live ---------------------------------------------------------------------------------
@@ -457,15 +502,16 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
       .catch(fail);
   }, [fail]);
 
-  // Re-read the list when opening Style or Videos, so uploads from another window show up.
+  // Re-read the list when the dock opens, so uploads from another window show up.
   useEffect(() => {
-    if (tab !== "slides") reloadVideos();
-  }, [tab, reloadVideos]);
+    if (dock) reloadVideos();
+  }, [dock, reloadVideos]);
 
   async function uploadVideo(file: File, onProgress: (fraction: number) => void, signal: AbortSignal) {
     const video = await api.uploadVideo(file, onProgress, signal); // errors go to the manager, which shows them
     setVideos((vs) => [...vs, { ...video, usedBy: 0 }].sort((x, y) => x.name.localeCompare(y.name)));
   }
+  const uploader = useVideoUpload({ maxUploadMb, onUpload: uploadVideo });
   async function renameVideo(id: number, name: string) {
     try {
       const v = await api.renameVideo(id, name);
@@ -513,28 +559,55 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
   );
 
   return (
-    <div className="control">
+    <div className={`control${dock ? " dock-open" : ""}${tab === "slides" && editing ? " editing" : ""}`}>
       <a className="skip-link" href="#main">
         Skip to songs and slides
       </a>
       <header className="topbar">
         <Logo className="topbar-logo" />
         <h1>Lyric Presenter</h1>
-        <button type="button" onClick={() => setNaming(true)}>
+        <button type="button" className="tool" onClick={() => setNaming(true)}>
           New song
         </button>
-        <button type="button" onClick={importer.pick} disabled={importer.busy}>
+        <button type="button" className="tool" onClick={importer.pick} disabled={importer.busy}>
           {importer.busy ? "Reading file…" : "Import PowerPoint"}
         </button>
-        <button type="button" title="Keyboard shortcuts and section hotkeys" onClick={() => setHotkeysOpen(true)}>
+        <button type="button" className="tool" title="Keyboard shortcuts and section hotkeys" onClick={() => setHotkeysOpen(true)}>
           Hotkeys
         </button>
         <DisplayStatus presence={presence} connected={connected} />
         {authRequired && (
-          <button type="button" className="signout ghost" onClick={onSignOut}>
+          <button type="button" className="tool signout ghost" onClick={onSignOut}>
             Sign out
           </button>
         )}
+        {/* On a phone the toolbar and the dock's buttons live in here. */}
+        <Menu
+          label="More actions"
+          text="More"
+          className="phone-only"
+          items={[
+            // These two end in a new song, so the dock makes way for it.
+            {
+              label: "New song",
+              onSelect: () => {
+                setDock(null);
+                setNaming(true);
+              },
+            },
+            {
+              label: "Import PowerPoint",
+              onSelect: () => {
+                if (importer.busy) return;
+                setDock(null);
+                importer.pick();
+              },
+            },
+            { label: "Hotkeys", onSelect: () => setHotkeysOpen(true) },
+            ...DOCK_TABS.map((t) => ({ label: t.label, onSelect: () => setDock(t.id) })),
+            ...(authRequired ? [{ label: "Sign out", onSelect: onSignOut }] : []),
+          ]}
+        />
       </header>
 
       {hotkeysOpen && (
@@ -543,6 +616,11 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
           customSections={[...new Set([...(detail?.slides ?? []), ...(live?.slides ?? [])].map((s) => s.section).filter(isCustomSection))]}
           error={hotkeyError}
           onChange={(next) => void changeHotkeys(next)}
+          singleKeys={singleKeys}
+          onSingleKeys={(on) => {
+            setSingleKeys(on);
+            saveSingleKeys(on);
+          }}
           onClose={() => {
             setHotkeysOpen(false);
             setHotkeyError("");
@@ -557,6 +635,17 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
           <span>{error}</span>
           <button type="button" onClick={() => setError("")} aria-label="Dismiss error">
             ✕
+          </button>
+        </div>
+      )}
+
+      {failedIds.length > 0 && !cardsSayIt && (
+        <div className="banner" role="alert">
+          <span>
+            {failedIds.length} slide{failedIds.length === 1 ? " has" : "s have"} changes that aren't saved yet. Keep this page open.
+          </span>
+          <button type="button" onClick={() => void retrySave()}>
+            Try again
           </button>
         </div>
       )}
@@ -577,6 +666,7 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
                 liveSongId={live?.presentationId ?? null}
                 query={songQuery}
                 onQuery={setSongQuery}
+                slashKey={singleKeys}
                 onOpen={openSong}
                 onNewSong={() => setNaming(true)}
                 onImport={importer.pick}
@@ -585,25 +675,8 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
                 onDuplicate={duplicatePresentation}
                 onDelete={deletePresentation}
               />
-            ) : tab === "videos" ? (
-              <VideoManager
-                videos={videos}
-                maxUploadMb={maxUploadMb}
-                liveVideoUrl={display?.videoUrl ?? null}
-                onUpload={uploadVideo}
-                onRename={renameVideo}
-                onDelete={deleteVideo}
-              />
             ) : !detail ? (
               noSong
-            ) : tab === "style" ? (
-              <StylePanel
-                settings={detail.settings}
-                videos={videos}
-                sampleText={sampleText}
-                onChange={changeStyle}
-                onManageVideos={() => setTab("videos")}
-              />
             ) : (
               <SlidesTab
                 key={detail.id}
@@ -618,6 +691,7 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
                   setEditing(next);
                   if (!next) setFocus(null);
                 }}
+                slashKey={singleKeys}
                 query={slideQuery}
                 onQuery={setSlideQuery}
                 onPick={pickSlide}
@@ -642,8 +716,34 @@ function Workspace({ authRequired, onSignOut }: { authRequired: boolean; onSignO
             )}
           </div>
         </main>
-        <LivePanel live={live} display={display} connected={connected} send={send} hotkeys={hotkeys} notice={notice} />
+        <LivePanel live={live} display={display} connected={connected} send={send} hotkeys={singleKeys ? hotkeys : {}} blankKey={singleKeys} notice={notice} />
       </div>
+
+      {uploader.input}
+      <Dock
+        open={dock}
+        onOpen={setDock}
+        hint={detail ? `Applies to the selected song: ${detail.name}${isLive ? " (on screen now, so changes show at once)" : ""}` : "Pick a song to change its background and text style"}
+        status={uploader.status}
+      >
+        {dock === "backgrounds" ? (
+          <VideoManager
+            videos={videos}
+            maxUploadMb={maxUploadMb}
+            liveVideoUrl={display?.videoUrl ?? null}
+            selectedVideoId={detail ? detail.settings.main.videoId : undefined}
+            usedBy={(videoId) => usageCount(presentations, videoId)}
+            uploader={uploader}
+            onChoose={(videoId) => changeStyle({ main: { videoId } })}
+            onRename={renameVideo}
+            onDelete={deleteVideo}
+          />
+        ) : detail ? (
+          <StylePanel settings={detail.settings} videos={videos} sampleText={sampleText} target={styleTarget} onTarget={setStyleTarget} onChange={changeStyle} />
+        ) : (
+          <p className="muted">Pick a song to set its text style.</p>
+        )}
+      </Dock>
     </div>
   );
 }

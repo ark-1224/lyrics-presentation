@@ -54,6 +54,8 @@ export function useVideoStills(videoIds: number[]): ReadonlyMap<number, string> 
         stills.set(id, picture);
         setReady(new Map(stills));
       }
+      // Another list may have read some of these meanwhile: pick those up too.
+      if (!stopped) setReady(new Map(stills));
     })();
     return () => {
       stopped = true;
